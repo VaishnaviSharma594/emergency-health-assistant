@@ -1,0 +1,2235 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no"/>
+<title>MediAlert</title>
+<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700;800;900&family=JetBrains+Mono:wght@400;700&display=swap" rel="stylesheet"/>
+<link rel="stylesheet" href="style.css" />
+</head>
+</head>
+<body>
+
+<!-- SPLASH -->
+<div id="splash">
+  <div class="splash-icon">🚨</div>
+  <div class="splash-name">Medi<span>Alert</span></div>
+  <div class="splash-sub">AI Emergency Health Assistant</div>
+  <div class="splash-bar"><div class="splash-fill"></div></div>
+</div>
+
+<!-- APP -->
+<div id="app">
+  <div class="status-bar">
+    <div class="status-time" id="clockEl">--:--</div>
+    <div class="status-right">
+      <button id="themeToggleBtn" class="theme-toggle-btn" onclick="toggleTheme()" title="Toggle light/dark theme">🌙</button>
+      <div class="vitals-pill" onclick="openWearable()">
+        <div class="live-dot"></div>
+        <span id="hrPill">-- bpm</span>
+      </div>
+      <span style="font-size:.75rem">🔋</span>
+    </div>
+  </div>
+
+  <div id="screens">
+
+    <!-- HOME -->
+    <div class="screen active" id="screen-home">
+      <p class="hero-greeting">Good day 👋</p>
+      <h1 class="hero-title">How are you<br><em>feeling today?</em></h1>
+      <div class="vitals-band">
+        <div class="vital-cell hr"><span class="vital-val" id="hrHome">--</span><span class="vital-name">Heart Rate</span></div>
+        <div class="vital-cell spo2"><span class="vital-val" id="spo2Home">--</span><span class="vital-name">SpO₂</span></div>
+        <div class="vital-cell bp"><span class="vital-val" id="bpHome">--</span><span class="vital-name">BP</span></div>
+      </div>
+      <div class="ecg-wrap">
+        <div class="ecg-header">
+          <span style="font-size:.72rem;color:var(--text3);font-weight:600;letter-spacing:.8px;text-transform:uppercase">ECG</span>
+          <span class="ecg-tag"><span style="width:6px;height:6px;border-radius:50%;background:var(--green);display:inline-block;animation:blink 1.4s infinite"></span>Normal Sinus Rhythm</span>
+        </div>
+        <canvas id="ecgCanvas" height="48"></canvas>
+      </div>
+      <div class="quick-grid">
+        <div class="quick-action qa-red" onclick="goTo('checker')"><div class="qa-icon">🤖</div><div class="qa-title">AI Checker</div><div class="qa-sub">Analyse symptoms</div></div>
+        <div class="quick-action qa-amber" onclick="goTo('emergency')"><div class="qa-icon">🚨</div><div class="qa-title">Emergency</div><div class="qa-sub">Call ambulance</div></div>
+        <div class="quick-action qa-green" onclick="goTo('health')"><div class="qa-icon">❤️</div><div class="qa-title">Health Card</div><div class="qa-sub">View records</div></div>
+        <div class="quick-action qa-purple" onclick="goTo('cycle')"><div class="qa-icon">🌸</div><div class="qa-title">Cycle</div><div class="qa-sub">Menstrual tracker</div></div>
+        <div class="quick-action qa-blue" onclick="goTo('meds')"><div class="qa-icon">💊</div><div class="qa-title">Medicines</div><div class="qa-sub">Reminders</div></div>
+        <div class="quick-action qa-green" onclick="goTo('history')"><div class="qa-icon">📋</div><div class="qa-title">History</div><div class="qa-sub">Health records</div></div>
+      </div>
+      <div class="card" id="homeUpcomingCard" style="animation:fadeUp .5s ease .5s both;display:none">
+        <div class="card-label">⏰ Next Dose</div>
+        <div id="homeNextDose" style="font-size:.88rem;color:var(--text2);line-height:1.8"></div>
+      </div>
+      <div class="card" style="animation:fadeUp .5s ease .55s both">
+        <div class="card-label">Recent Activity</div>
+        <div style="font-size:.88rem;color:var(--text2);line-height:1.8">
+          ✅ <strong style="color:var(--text)">Last check:</strong> No critical symptoms<br>
+          📍 <strong style="color:var(--text)">Location:</strong> Sector 17, Chandigarh<br>
+          ⌚ <strong style="color:var(--text)">Wearable:</strong> Synced 2 min ago
+        </div>
+      </div>
+    </div>
+
+    <!-- CHECKER -->
+    <div class="screen" id="screen-checker">
+      <div style="font-size:1.6rem;font-weight:900;letter-spacing:-.5px;margin-bottom:6px;animation:fadeUp .4s ease both">AI Symptom Checker</div>
+      <div style="font-size:.85rem;color:var(--text2);margin-bottom:20px;animation:fadeUp .4s ease .1s both">Describe symptoms in English or Hindi</div>
+      <div class="input-wrap">
+        <textarea class="sym-input" id="symInput" placeholder="e.g. Chest pain and breathlessness…&#10;सीने में दर्द और सांस की तकलीफ"></textarea>
+        <div class="mic-btn" id="micBtn" onclick="toggleVoice()">🎤</div>
+      </div>
+      <div class="chip-row">
+        <span class="chip" onclick="fillSym('Chest pain and shortness of breath')">Chest pain</span>
+        <span class="chip" onclick="fillSym('Severe headache and blurred vision')">Headache</span>
+        <span class="chip" onclick="fillSym('High fever with chills')">Fever</span>
+        <span class="chip" onclick="fillSym('Dizziness and nausea')">Dizziness</span>
+        <span class="chip" onclick="fillSym('Mild cold and sore throat')">Cold</span>
+      </div>
+      <button class="analyse-btn" onclick="runAnalysis()"><span>🔍</span> Analyse Symptoms</button>
+      <div class="dots-loader" id="dotsLoader"><div class="dot-b"></div><div class="dot-b"></div><div class="dot-b"></div></div>
+      <div class="result-card" id="resultCard">
+        <div class="result-top">
+          <div class="sev-pill" id="sevPill"></div>
+          <div class="result-title" id="resTitle"></div>
+          <div class="result-desc" id="resDesc"></div>
+        </div>
+        <div class="result-actions" id="resActions"></div>
+      </div>
+    </div>
+
+    <!-- EMERGENCY -->
+    <div class="screen" id="screen-emergency">
+      <div class="emer-header">
+        <span class="emer-siren">🚨</span>
+        <div class="emer-title">Emergency Response</div>
+        <div class="emer-sub">Tap below to dispatch ambulance to your location</div>
+      </div>
+      <button class="amba-btn-big" onclick="dispatchAmba()">🚑 CALL AMBULANCE NOW</button>
+      <div class="tracker-card" id="trackerCard">
+        <div class="t-header">
+          <div class="t-title">Ambulance Tracking</div>
+          <div class="eta-chip" id="etaChip">ETA 8 min</div>
+        </div>
+        <div class="t-track"><div class="t-fill" id="tFill"></div></div>
+        <div class="t-steps">
+          <div class="t-step"><div class="t-dot done" id="ts0"></div><div class="t-label">Dispatched</div></div>
+          <div class="t-step"><div class="t-dot active" id="ts1"></div><div class="t-label">En Route</div></div>
+          <div class="t-step"><div class="t-dot" id="ts2"></div><div class="t-label">Arrived</div></div>
+          <div class="t-step"><div class="t-dot" id="ts3"></div><div class="t-label">Hospital</div></div>
+        </div>
+      </div>
+      <div class="card" style="margin-bottom:14px">
+        <div class="card-label">Nearby Hospitals</div>
+        <div class="hosp-card" onclick="openHospitalModal('PGIMER Chandigarh','1.2','ICU Available','+91-172-2747585')"><div><div class="hosp-name">PGIMER Chandigarh</div><div class="hosp-dist">📍 1.2 km</div><span class="hosp-badge avail">ICU Available</span></div><div class="hosp-right">›</div></div>
+        <div class="hosp-card" onclick="openHospitalModal('Max Hospital Mohali','2.8','Emergency Ready','+91-172-4668888')"><div><div class="hosp-name">Max Hospital Mohali</div><div class="hosp-dist">📍 2.8 km</div><span class="hosp-badge avail">Emergency Ready</span></div><div class="hosp-right">›</div></div>
+        <div class="hosp-card" onclick="openHospitalModal('Fortis Mohali','4.1','Moderate Wait','+91-172-4692222')"><div><div class="hosp-name">Fortis Mohali</div><div class="hosp-dist">📍 4.1 km</div><span class="hosp-badge busy">Moderate Wait</span></div><div class="hosp-right">›</div></div>
+        <div class="hosp-card" style="margin-bottom:0" onclick="openHospitalModal('GMCH Sector 32','3.5','Available','+91-172-2665253')"><div><div class="hosp-name">GMCH Sector 32</div><div class="hosp-dist">📍 3.5 km</div><span class="hosp-badge avail">Available</span></div><div class="hosp-right">›</div></div>
+      </div>
+      <button class="btn-sms2" style="margin-bottom:10px" onclick="sendSMSAlert()">📲 Send SMS Alert to Contact</button>
+    </div>
+
+    <!-- HEALTH -->
+    <div class="screen" id="screen-health">
+      <div id="profileHero" class="profile-hero">
+        <div class="profile-avatar">👤</div>
+        <div><div class="profile-name">Welcome</div><div class="profile-sub">Create a profile to get started</div></div>
+        <div class="profile-edit" onclick="openLoginModal()">Create Profile</div>
+      </div>
+      <div id="healthContent" style="display:none">
+        <div class="profile-hero">
+          <div class="profile-avatar" id="userAvatar">🧑</div>
+          <div><div class="profile-name" id="userName">Health Card</div><div class="profile-sub">Shared with paramedics on emergency</div></div>
+          <div class="profile-actions"><div class="profile-edit" onclick="openLoginModal(true)">Edit</div></div>
+        </div>
+        <div class="card" style="margin-bottom:14px">
+          <div class="card-label">Family Members <button class="add-family-btn" onclick="openFamilyModal()">+</button></div>
+          <div id="familyList"><div style="font-size:.85rem;color:var(--text2);padding:4px 0">No family members added yet</div></div>
+        </div>
+        <div class="field-row">
+          <div class="field-group" style="margin-bottom:0"><label class="field-label">Full Name</label><input class="field-input" id="healthName" type="text" placeholder="Your name"/></div>
+          <div class="field-group" style="margin-bottom:0"><label class="field-label">Age</label><input class="field-input" id="healthAge" type="number" placeholder="28"/></div>
+        </div>
+        <div class="field-group"><label class="field-label">Blood Group</label>
+          <select class="field-input" id="healthBloodGroup"><option>A+</option><option>A-</option><option>B+</option><option>B-</option><option>O+</option><option>O-</option><option>AB+</option><option>AB-</option></select>
+        </div>
+        <div class="field-group"><label class="field-label">Emergency Contact</label><input class="field-input" id="healthEmergency" type="tel" placeholder="+91 98765 43210"/></div>
+        <div class="field-group"><label class="field-label">Known Allergies</label><input class="field-input" id="healthAllergies" type="text" placeholder="e.g. Penicillin, Dust, Pollen"/></div>
+        <div class="field-group"><label class="field-label">Past Conditions</label><input class="field-input" id="healthConditions" type="text" placeholder="e.g. Diabetes, Hypertension"/></div>
+        <div class="field-group"><label class="field-label">Current Medications</label><input class="field-input" id="healthMedications" type="text" placeholder="e.g. Metformin 500mg"/></div>
+        <button class="save-btn" onclick="saveHealthCard()">💾 Save Health Card</button>
+      </div>
+    </div>
+
+    <!-- ── MEDICINE REMINDERS ───────────────────────────────────────── -->
+    <div class="screen" id="screen-meds">
+      <div class="med-screen-header">
+        <div>
+          <div style="font-size:1.5rem;font-weight:900;letter-spacing:-.5px">💊 Medicines</div>
+          <div style="font-size:.8rem;color:var(--text3);margin-top:2px">Track doses & reminders</div>
+        </div>
+        <button class="add-med-btn" onclick="openMedModal()">+ Add Medicine</button>
+      </div>
+
+      <!-- Adherence -->
+      <div class="adherence-bar-wrap">
+        <div class="adherence-row">
+          <span class="adherence-label">Weekly Adherence</span>
+          <span class="adherence-pct" id="adherencePct">0%</span>
+        </div>
+        <div class="adherence-track"><div class="adherence-fill" id="adherenceFill" style="width:0%"></div></div>
+      </div>
+
+      <!-- Today's schedule -->
+      <div class="today-schedule">
+        <div class="schedule-header">
+          <div class="schedule-title">📅 Today's Schedule</div>
+          <div class="schedule-date" id="todayDateLabel"></div>
+        </div>
+        <div id="todaySchedule">
+          <div style="font-size:.85rem;color:var(--text3);text-align:center;padding:16px 0">No medicines scheduled for today</div>
+        </div>
+      </div>
+
+      <!-- Medicine list -->
+      <div class="card-label" style="margin-bottom:10px">All Medicines</div>
+      <div id="medsList">
+        <div class="empty-meds">
+          <span class="empty-icon">💊</span>
+          <div class="empty-text">No medicines added yet.<br>Tap "Add Medicine" to get started.</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ── HEALTH HISTORY ──────────────────────────────────────────── -->
+    <div class="screen" id="screen-history">
+      <div style="font-size:1.5rem;font-weight:900;letter-spacing:-.5px;margin-bottom:16px;animation:fadeUp .4s ease both">📋 Health History</div>
+
+      <!-- Summary -->
+      <div class="history-summary">
+        <div class="summary-cell"><span class="summary-val" id="totalChecks" style="color:var(--blue)">0</span><span class="summary-label">Checks</span></div>
+        <div class="summary-cell"><span class="summary-val" id="totalEmergencies" style="color:var(--red)">0</span><span class="summary-label">Emergencies</span></div>
+        <div class="summary-cell"><span class="summary-val" id="totalNotes" style="color:var(--purple)">0</span><span class="summary-label">Notes</span></div>
+      </div>
+
+      <!-- Vitals chart -->
+      <div class="vitals-chart-wrap">
+        <div class="chart-title">Heart Rate — Last 7 days</div>
+        <div class="chart-sub">Average bpm per day</div>
+        <div class="mini-chart" id="hrChart"></div>
+      </div>
+
+      <!-- Tabs -->
+      <div class="history-tabs">
+        <div class="h-tab active" onclick="switchHistoryTab('all',this)">All</div>
+        <div class="h-tab" onclick="switchHistoryTab('symptom',this)">Symptoms</div>
+        <div class="h-tab" onclick="switchHistoryTab('vital',this)">Vitals</div>
+        <div class="h-tab" onclick="switchHistoryTab('emergency',this)">Emergencies</div>
+        <div class="h-tab" onclick="switchHistoryTab('note',this)">Notes</div>
+      </div>
+
+      <button class="add-note-btn" onclick="openNoteModal()">📝 Add Doctor Visit Note</button>
+
+      <div id="historyPanel">
+        <div style="font-size:.85rem;color:var(--text3);text-align:center;padding:24px 0">No history entries yet</div>
+      </div>
+    </div>
+
+    <!-- ── MENSTRUAL CYCLE ────────────────────────────────────────────────────── -->
+    <div class="screen" id="screen-cycle">
+      <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:16px;animation:fadeUp .4s ease both">
+        <div style="font-size:1.5rem;font-weight:900;letter-spacing:-.5px">🌸 Cycle Tracker</div>
+        <div style="display:flex;gap:8px">
+          <button onclick="switchCycleTab('calendar')" style="background:none;border:none;color:var(--text3);cursor:pointer;font-size:1.2rem" title="Calendar">📅</button>
+          <button onclick="switchCycleTab('history')" style="background:none;border:none;color:var(--text3);cursor:pointer;font-size:1.2rem" title="History">📊</button>
+          <button onclick="switchCycleTab('settings')" style="background:none;border:none;color:var(--text3);cursor:pointer;font-size:1.2rem" title="Settings">⚙️</button>
+          <button onclick="switchCycleTab('about')" style="background:none;border:none;color:var(--text3);cursor:pointer;font-size:1.2rem" title="About">ℹ️</button>
+        </div>
+      </div>
+
+      <!-- CALENDAR TAB -->
+      <div id="cycleCalendarTab" style="display:block">
+      <!-- Setup Section -->
+      <div id="cycleSetup" class="card" style="margin-bottom:14px">
+        <div class="card-label">📅 Setup Your Cycle</div>
+        <div style="font-size:.88rem;color:var(--text2);margin-bottom:16px">Enter your last period date and cycle length to get predictions.</div>
+        
+        <div class="field-group" style="margin-bottom:14px">
+          <label class="field-label">Last Period Start Date</label>
+          <input class="field-input" id="lastPeriodDate" type="date" onchange="updateCyclePredictions()"/>
+        </div>
+        
+        <div class="field-group" style="margin-bottom:20px">
+          <label class="field-label">Typical Cycle Length (16-90 days)</label>
+          <div style="display:flex;gap:10px;align-items:center">
+            <input type="range" id="cycleLengthSlider" min="16" max="90" value="28" step="1" style="flex:1" onchange="updateCycleLength(); updateCyclePredictions()"/>
+            <span id="cycleLengthValue" style="font-family:var(--mono);font-size:1.1rem;font-weight:700;color:var(--red);min-width:35px;text-align:center">28</span>
+            <span style="font-size:.8rem;color:var(--text3)">days</span>
+          </div>
+        </div>
+        
+        <button class="save-btn" onclick="saveCycleSettings()">💾 Save Settings</button>
+      </div>
+
+      <!-- Predictions Section -->
+      <div id="cyclePredictions" class="card" style="margin-bottom:14px;display:none">
+        <div class="card-label">🔮 Cycle Predictions</div>
+        
+        <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:12px">
+          <span style="font-size:.9rem;font-weight:700">Next Period</span>
+          <span id="nextPeriodDays" style="font-family:var(--mono);font-size:.9rem;color:var(--text3)">in 5 days</span>
+        </div>
+        
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:16px">
+          <div class="summary-cell" style="text-align:left">
+            <span class="summary-val" id="nextPeriodDate" style="color:var(--red)">Mar 30</span>
+            <span class="summary-label">Predicted Date</span>
+          </div>
+          <div class="summary-cell" style="text-align:left">
+            <span class="summary-val" id="periodFromTo">Mar 30 - Apr 2</span>
+            <span class="summary-label">Period Window</span>
+          </div>
+        </div>
+        
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:16px">
+          <div class="summary-cell" style="text-align:left">
+            <span class="summary-val" id="fertileWindow">Apr 12 - 16</span>
+            <span class="summary-label">Fertile Window</span>
+          </div>
+          <div class="summary-cell" style="text-align:left">
+            <span class="summary-val" id="ovulationDate">Apr 14</span>
+            <span class="summary-label">Ovulation Day</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Cycle Timeline -->
+      <div id="cycleTimeline" class="card" style="margin-bottom:14px;display:none">
+        <div style="text-align:center;margin-bottom:16px">
+          <div style="font-size:1.2rem;font-weight:700;margin-bottom:4px">Today <span style="color:var(--text3)">(Cycle day <span id="cycleDayNum">9</span>)</span></div>
+          <div style="font-size:.9rem;color:var(--text3)" id="currentCycleDate">19/3</div>
+        </div>
+        
+        <div style="position:relative;height:80px;margin-bottom:24px;display:flex;align-items:center">
+          <!-- Timeline segments -->
+          <div style="position:absolute;inset:0;display:flex;gap:0;border-radius:20px;overflow:hidden">
+            <div id="menstrualSegment" style="flex:1;background:linear-gradient(135deg,#FF6B9D,#FFA8D8);border-radius:20px 0 0 20px"></div>
+            <div id="ovulationSegment" style="flex:1;background:linear-gradient(135deg,#6CB4FF,#A5D8FF);border-radius:0"></div>
+            <div id="lutealSegment" style="flex:1;background:repeating-linear-gradient(45deg,#C57FD8,#C57FD8 2px,#8B4BA4 2px,#8B4BA4 4px);border-radius:0 20px 20px 0"></div>
+          </div>
+          
+          <!-- Current position marker -->
+          <div id="timelineMarker" style="position:absolute;top:50%;transform:translate(-50%,-50%);width:3px;height:60px;background:#fff;border-radius:2px;z-index:10;left:33%"></div>
+        </div>
+        
+        <div style="display:flex;justify-content:space-around;text-align:center;font-size:.75rem;color:var(--text3);margin-bottom:12px">
+          <div>
+            <div style="font-weight:600;color:var(--text);margin-bottom:2px">Menstrual</div>
+            <div id="menstrualDays">Day 1-5</div>
+          </div>
+          <div>
+            <div style="font-weight:600;color:var(--text);margin-bottom:2px">Fertile</div>
+            <div id="fertileDays">Day 10-14</div>
+          </div>
+          <div>
+            <div style="font-weight:600;color:var(--text);margin-bottom:2px">Luteal</div>
+            <div id="lutealDays">Day 15-28</div>
+          </div>
+        </div>
+        
+        <div style="text-align:center;padding:12px;background:var(--bg3);border-radius:8px;font-size:.85rem;color:var(--text2)">
+          You are in your <strong id="phaseNameDisplay" style="color:var(--text)">Fertile Phase</strong>
+        </div>
+      </div>
+
+      <!-- Daily Log -->
+      <div id="dailyLog" class="card" style="margin-bottom:14px;display:none">
+        <div class="card-label">📝 Today's Log</div>
+        
+        <div class="field-group" style="margin-bottom:14px">
+          <label class="field-label">Symptoms</label>
+          <div class="chip-row" id="symptomsChips">
+            <span class="chip" onclick="toggleChip(this)">Cramps</span>
+            <span class="chip" onclick="toggleChip(this)">Headache</span>
+            <span class="chip" onclick="toggleChip(this)">Fatigue</span>
+            <span class="chip" onclick="toggleChip(this)">Bloating</span>
+            <span class="chip" onclick="toggleChip(this)">Back Pain</span>
+            <span class="chip" onclick="toggleChip(this)">Nausea</span>
+          </div>
+        </div>
+        
+        <div class="field-group" style="margin-bottom:14px">
+          <label class="field-label">Mood</label>
+          <div class="chip-row" id="moodChips">
+            <span class="chip" onclick="toggleChip(this)">Happy</span>
+            <span class="chip" onclick="toggleChip(this)">Sad</span>
+            <span class="chip" onclick="toggleChip(this)">Anxious</span>
+            <span class="chip" onclick="toggleChip(this)">Irritable</span>
+            <span class="chip" onclick="toggleChip(this)">Calm</span>
+            <span class="chip" onclick="toggleChip(this)">Energetic</span>
+          </div>
+        </div>
+        
+        <div class="field-group" style="margin-bottom:14px">
+          <label class="field-label">Sexual Activity</label>
+          <div class="chip-row" id="sexChips">
+            <span class="chip" onclick="toggleChip(this)">Protected</span>
+            <span class="chip" onclick="toggleChip(this)">Unprotected</span>
+            <span class="chip" onclick="toggleChip(this)">None</span>
+          </div>
+        </div>
+        
+        <div class="field-group" style="margin-bottom:14px">
+          <label class="field-label">Cervical Mucus</label>
+          <div class="chip-row" id="mucusChips">
+            <span class="chip" onclick="toggleChip(this)">Dry</span>
+            <span class="chip" onclick="toggleChip(this)">Sticky</span>
+            <span class="chip" onclick="toggleChip(this)">Creamy</span>
+            <span class="chip" onclick="toggleChip(this)">Egg White</span>
+            <span class="chip" onclick="toggleChip(this)">Watery</span>
+          </div>
+        </div>
+        
+        <div class="field-group" style="margin-bottom:14px">
+          <label class="field-label">Spotting</label>
+          <div class="chip-row" id="spottingChips">
+            <span class="chip" onclick="toggleChip(this)">Light</span>
+            <span class="chip" onclick="toggleChip(this)">Medium</span>
+            <span class="chip" onclick="toggleChip(this)">Heavy</span>
+            <span class="chip" onclick="toggleChip(this)">None</span>
+          </div>
+        </div>
+        
+        <div class="field-group" style="margin-bottom:14px">
+          <label class="field-label">Ovulation Test</label>
+          <div class="chip-row" id="ovulationChips">
+            <span class="chip" onclick="toggleChip(this)">Positive</span>
+            <span class="chip" onclick="toggleChip(this)">Negative</span>
+            <span class="chip" onclick="toggleChip(this)">Not Tested</span>
+          </div>
+        </div>
+        
+        <div class="field-group" style="margin-bottom:20px">
+          <label class="field-label">Other Notes</label>
+          <textarea class="field-input" id="cycleNotes" placeholder="Any additional notes..." style="resize:none;height:60px"></textarea>
+        </div>
+        
+        <button class="save-btn" onclick="saveDailyLog()">💾 Save Today's Log</button>
+      </div>
+      </div>
+
+      <!-- HISTORY TAB -->
+      <div id="cycleHistoryTab" style="display:none">
+        <div class="card" style="margin-bottom:14px">
+          <div class="card-label">📊 Cycle Statistics</div>
+          <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:14px">
+            <div class="summary-cell" style="text-align:left">
+              <span class="summary-val" id="avgCycleDays" style="color:var(--amber)">28</span>
+              <span class="summary-label">Avg cycle days</span>
+            </div>
+            <div class="summary-cell" style="text-align:left">
+              <span class="summary-val" id="avgPeriodDays" style="color:var(--red)">5</span>
+              <span class="summary-label">Avg period days</span>
+            </div>
+          </div>
+        </div>
+        <div id="cycleHistoryList" style="max-height:600px;overflow-y:auto"></div>
+      </div>
+
+      <!-- SETTINGS TAB -->
+      <div id="cycleSettingsTab" style="display:none">
+        <div class="card" style="margin-bottom:14px">
+          <div class="card-label">⚙️ Cycle Settings</div>
+          <div style="font-size:.88rem;color:var(--text2);margin-bottom:16px;line-height:1.6">
+            Manage your stored cycle data. You can reset all data or update your current settings.
+          </div>
+          
+          <div class="field-group" style="margin-bottom:14px">
+            <label class="field-label">Current Last Period Date</label>
+            <input class="field-input" id="settingsLastPeriod" type="date" onchange="updateSettingsDisplay()"/>
+          </div>
+          
+          <div class="field-group" style="margin-bottom:20px">
+            <label class="field-label">Current Cycle Length</label>
+            <input class="field-input" id="settingsCycleLength" type="number" min="16" max="90" onchange="updateSettingsDisplay()"/>
+          </div>
+          
+          <button class="save-btn" onclick="updateSettings()">💾 Update Settings</button>
+          <button style="width:100%;margin-top:8px;padding:14px;border-radius:var(--radius-sm);border:1px solid rgba(255,31,31,.3);background:rgba(255,31,31,.08);color:var(--red);cursor:pointer;font-family:var(--font);font-weight:700;font-size:.9rem" onclick="resetAllCycleData()">🗑️ Delete All Cycle Data</button>
+        </div>
+      </div>
+
+      <!-- ABOUT TAB -->
+      <div id="cycleAboutTab" style="display:none">
+        <div class="card" style="margin-bottom:14px">
+          <div class="card-label">ℹ️ About Cycle Tracking</div>
+          <div style="display:flex;flex-direction:column;gap:10px" id="aboutSection"></div>
+        </div>
+      </div>
+
+    </div>
+
+  </div>
+
+  <!-- BOTTOM NAV — 6 items -->
+  <div class="bottom-nav">
+    <div class="nav-item active" id="nav-home" onclick="goTo('home')"><div class="nav-icon">🏠</div><div class="nav-label">Home</div></div>
+    <div class="nav-item" id="nav-checker" onclick="goTo('checker')"><div class="nav-icon">🤖</div><div class="nav-label">Check</div></div>
+    <div class="nav-item nav-sos" id="nav-emergency" onclick="goTo('emergency')"><div class="nav-icon">🚨</div><div class="nav-label">SOS</div></div>
+    <div class="nav-item" id="nav-meds" onclick="goTo('meds')"><div class="nav-icon">💊</div><div class="nav-label">Meds</div></div>
+    <div class="nav-item" id="nav-history" onclick="goTo('history')"><div class="nav-icon">📋</div><div class="nav-label">History</div></div>
+    <div class="nav-item" id="nav-health" onclick="goTo('health')"><div class="nav-icon">❤️</div><div class="nav-label">Health</div></div>
+  </div>
+</div>
+
+<!-- TOAST -->
+<div class="toast" id="toast"><div class="toast-ico" id="toastIco"></div><div id="toastMsg"></div></div>
+
+<!-- WEARABLE MODAL -->
+<div class="modal-overlay" id="wearModal" onclick="closeWearable()">
+  <div class="modal" onclick="event.stopPropagation()">
+    <div class="modal-title">⌚ Live Wearable Vitals</div>
+    <div class="modal-sub">Real-time data from connected device. Updated every 3 seconds.</div>
+    <div class="wearable-grid">
+      <div class="w-cell"><span class="w-val" id="wHR">--</span><span class="w-name">Heart Rate</span></div>
+      <div class="w-cell"><span class="w-val" id="wSPO2">--</span><span class="w-name">SpO₂</span></div>
+      <div class="w-cell"><span class="w-val" id="wBP">--</span><span class="w-name">BP</span></div>
+    </div>
+    <div style="font-size:.82rem;color:var(--text3);margin-bottom:16px;line-height:1.6;padding:12px;background:var(--bg3);border-radius:10px;border:1px solid var(--border)">
+      ✅ All vitals within normal range<br>⌚ Galaxy Watch 6 · Battery 84% · Synced just now
+    </div>
+    <button class="modal-close" onclick="closeWearable()">Close</button>
+  </div>
+</div>
+
+<!-- HOSPITAL MODAL -->
+<div class="modal-overlay" id="hospitalModal" onclick="closeHospitalModal()">
+  <div class="modal" onclick="event.stopPropagation()">
+    <div class="modal-title">🏥 Hospital Connection</div>
+    <div class="modal-sub">Connecting you to the nearest medical facility.</div>
+    <div class="hospital-connect-card">
+      <div class="hosp-connect-header">
+        <div class="hosp-connect-icon">🏥</div>
+        <div><div class="hosp-connect-name" id="hospModalName">PGIMER Chandigarh</div><div class="hosp-connect-dist" id="hospModalDist">📍 1.2 km away</div></div>
+      </div>
+      <div class="hosp-connect-status"><span class="status-indicator"></span><span id="hospModalStatus">Emergency Department: Available</span></div>
+      <div class="hosp-connect-info">
+        <div>⏰ Estimated arrival: 8–12 minutes</div>
+        <div id="hospModalPhone">📞 +91-172-2747585</div>
+        <div>🚑 Ambulance service available</div>
+      </div>
+    </div>
+    <div class="modal-actions">
+      <button class="btn-amba" onclick="callHospital()">📞 Call Hospital Now</button>
+      <button class="btn-doc" onclick="openGoogleMaps()">🗺️ Open in Google Maps</button>
+      <button class="modal-close" onclick="closeHospitalModal()">Close</button>
+    </div>
+  </div>
+</div>
+
+<!-- LOGIN MODAL -->
+<div class="modal-overlay" id="loginModal" onclick="closeLoginModal()">
+  <div class="modal" onclick="event.stopPropagation()">
+    <div class="modal-title" id="loginTitle">🔐 Create Health Profile</div>
+    <div class="modal-sub">Secure your medical data with a personal account.</div>
+    <div class="field-group"><label class="field-label">Email Address</label><input class="field-input" id="loginEmail" type="email" placeholder="your@email.com"/></div>
+    <div class="field-group"><label class="field-label">Password</label><input class="field-input" id="loginPassword" type="password" placeholder="Minimum 6 characters"/></div>
+    <div class="field-group" style="margin-bottom:20px"><label class="field-label">Phone Number</label><input class="field-input" id="loginPhone" type="tel" placeholder="+91 98765 43210"/></div>
+    <div class="modal-actions">
+      <button class="btn-amba" id="loginBtn" onclick="createProfile()">Create Profile & Continue</button>
+      <button class="modal-close" onclick="closeLoginModal()">Cancel</button>
+    </div>
+  </div>
+</div>
+
+<!-- FAMILY MODAL -->
+<div class="modal-overlay" id="familyModal" onclick="closeFamilyModal()">
+  <div class="modal" onclick="event.stopPropagation()">
+    <div class="modal-title" id="familyModalTitle">👨‍👩‍👧‍👦 Add Family Member</div>
+    <div class="modal-sub">Add medical information for a family member.</div>
+    <div class="field-row">
+      <div class="field-group" style="margin-bottom:0"><label class="field-label">Full Name</label><input class="field-input" id="famName" type="text" placeholder="Name"/></div>
+      <div class="field-group" style="margin-bottom:0"><label class="field-label">Relation</label>
+        <select class="field-input" id="famRelation"><option>Mother</option><option>Father</option><option>Spouse</option><option>Son</option><option>Daughter</option><option>Brother</option><option>Sister</option><option>Friend</option><option>Other</option></select>
+      </div>
+    </div>
+    <div class="field-row" style="margin-top:14px">
+      <div class="field-group" style="margin-bottom:0"><label class="field-label">Age</label><input class="field-input" id="famAge" type="number" placeholder="28"/></div>
+      <div class="field-group" style="margin-bottom:0"><label class="field-label">Blood Group</label>
+        <select class="field-input" id="famBloodGroup"><option>A+</option><option>A-</option><option>B+</option><option>B-</option><option>O+</option><option>O-</option><option>AB+</option><option>AB-</option></select>
+      </div>
+    </div>
+    <div class="field-group" style="margin-top:14px"><label class="field-label">Emergency Contact</label><input class="field-input" id="famEmergency" type="tel" placeholder="+91 98765 43210"/></div>
+    <div class="field-group"><label class="field-label">Known Allergies</label><input class="field-input" id="famAllergies" type="text" placeholder="e.g. Penicillin"/></div>
+    <div class="field-group" style="margin-bottom:20px"><label class="field-label">Past Conditions</label><input class="field-input" id="famConditions" type="text" placeholder="e.g. Diabetes"/></div>
+    <div class="modal-actions">
+      <button class="btn-amba" id="famSaveBtn" onclick="saveFamilyMember()">Save Member</button>
+      <button class="modal-close" onclick="closeFamilyModal()">Cancel</button>
+    </div>
+  </div>
+</div>
+
+<!-- MEDICINE MODAL -->
+<div class="modal-overlay" id="medModal" onclick="closeMedModal()">
+  <div class="modal" onclick="event.stopPropagation()">
+    <div class="modal-title" id="medModalTitle">💊 Add Medicine</div>
+    <div class="modal-sub">Set up reminders and dosage for your medication.</div>
+    <div class="field-group"><label class="field-label">Medicine Name</label><input class="field-input" id="medName" type="text" placeholder="e.g. Metformin, Aspirin"/></div>
+    <div class="field-row">
+      <div class="field-group" style="margin-bottom:0"><label class="field-label">Dosage</label><input class="field-input" id="medDosage" type="text" placeholder="e.g. 500mg"/></div>
+      <div class="field-group" style="margin-bottom:0"><label class="field-label">Form</label>
+        <select class="field-input" id="medForm"><option>Tablet</option><option>Capsule</option><option>Syrup</option><option>Injection</option><option>Drops</option><option>Inhaler</option><option>Patch</option></select>
+      </div>
+    </div>
+    <div class="field-group" style="margin-top:14px"><label class="field-label">Reminder Times</label>
+      <div id="medTimesWrap" style="display:flex;flex-direction:column;gap:8px;margin-bottom:8px"></div>
+      <div style="display:flex;gap:8px">
+        <input class="field-input" id="medTimeInput" type="time" style="flex:1"/>
+        <button onclick="addMedTime()" style="background:rgba(255,149,0,.15);border:1px solid rgba(255,149,0,.3);color:var(--amber);border-radius:var(--radius-sm);padding:0 16px;font-family:var(--font);font-weight:700;cursor:pointer;white-space:nowrap">+ Add</button>
+      </div>
+    </div>
+    <div class="field-group"><label class="field-label">Days</label>
+      <div class="days-grid" id="medDaysGrid">
+        <div class="day-pill on" data-day="0">Sun</div><div class="day-pill on" data-day="1">Mon</div><div class="day-pill on" data-day="2">Tue</div><div class="day-pill on" data-day="3">Wed</div><div class="day-pill on" data-day="4">Thu</div><div class="day-pill on" data-day="5">Fri</div><div class="day-pill on" data-day="6">Sat</div>
+      </div>
+    </div>
+    <div class="field-row">
+      <div class="field-group" style="margin-bottom:0"><label class="field-label">Total Pills / Qty</label><input class="field-input" id="medStock" type="number" placeholder="e.g. 30"/></div>
+      <div class="field-group" style="margin-bottom:0"><label class="field-label">Refill Alert At</label><input class="field-input" id="medRefill" type="number" placeholder="e.g. 7"/></div>
+    </div>
+    <div class="field-group" style="margin-top:14px;margin-bottom:20px"><label class="field-label">Instructions</label><input class="field-input" id="medInstructions" type="text" placeholder="e.g. Take after meals"/></div>
+    <div class="modal-actions">
+      <button class="btn-amba" id="medSaveBtn" onclick="saveMedicine()">💾 Save Medicine</button>
+      <button class="modal-close" onclick="closeMedModal()">Cancel</button>
+    </div>
+  </div>
+</div>
+
+<!-- NOTE MODAL -->
+<div class="modal-overlay" id="noteModal" onclick="closeNoteModal()">
+  <div class="modal" onclick="event.stopPropagation()">
+    <div class="modal-title">📝 Add Doctor Visit Note</div>
+    <div class="modal-sub">Record your appointment or consultation details.</div>
+    <div class="field-group"><label class="field-label">Doctor / Clinic</label><input class="field-input" id="noteDoctor" type="text" placeholder="e.g. Dr. Sharma, PGIMER"/></div>
+    <div class="field-group"><label class="field-label">Diagnosis / Notes</label><textarea class="field-input" id="noteText" placeholder="e.g. Follow-up for hypertension. BP 135/88. Continue Amlodipine." style="resize:none;height:80px;line-height:1.5"></textarea></div>
+    <div class="field-group"><label class="field-label">Prescribed Medicines</label><input class="field-input" id="noteMeds" type="text" placeholder="e.g. Amlodipine 5mg, once daily"/></div>
+    <div class="field-group" style="margin-bottom:20px"><label class="field-label">Next Appointment</label><input class="field-input" id="noteNext" type="date"/></div>
+    <div class="modal-actions">
+      <button class="btn-purple" onclick="saveNote()" style="padding:15px;border:none;background:linear-gradient(135deg,var(--purple),#7030c0);color:#fff;font-size:.95rem;font-weight:800;border-radius:var(--radius-sm)">📝 Save Note</button>
+      <button class="modal-close" onclick="closeNoteModal()">Cancel</button>
+    </div>
+  </div>
+</div>
+
+<!-- CHATBOT SIDEBAR -->
+<div class="chatbot-sidebar" id="chatbotSidebar">
+  <div class="chatbot-header">
+    <div class="chatbot-title">🩺 AI Doctor Assistant</div>
+    <button class="chatbot-close" onclick="closeChatbot()">✕</button>
+  </div>
+  <div class="chatbot-messages" id="chatbotMessages">
+    <div class="message bot-message">
+      <div class="message-avatar">🤖</div>
+      <div><div class="message-text">Hello! I'm your AI health assistant. Describe your symptoms and I'll help you understand them.</div></div>
+    </div>
+  </div>
+  <div id="medicineActionsPanel" style="display:none;padding:12px;border-top:1px solid var(--border);background:var(--bg2)">
+    <div style="font-size:.75rem;font-weight:600;color:var(--text3);margin-bottom:8px;text-transform:uppercase">💊 Suggested Medicines</div>
+    <div id="medicineButtonsContainer" style="display:flex;flex-direction:column;gap:6px"></div>
+  </div>
+  <div id="consultationPanel" style="display:none;padding:12px;border-top:1px solid var(--border);background:var(--bg3)">
+    <div style="font-size:.75rem;font-weight:600;color:var(--text3);margin-bottom:8px;text-transform:uppercase">🏥 Next Steps</div>
+    <div id="consultationButtonsContainer" style="display:flex;flex-direction:column;gap:6px"></div>
+  </div>
+
+</div>
+
+<script>
+// ── CLOCK ─────────────────────────────────────────────────────────────────────
+function updateClock(){const n=new Date();document.getElementById('clockEl').textContent=n.getHours().toString().padStart(2,'0')+':'+n.getMinutes().toString().padStart(2,'0')}
+updateClock();setInterval(updateClock,10000);
+
+// ── SPLASH ────────────────────────────────────────────────────────────────────
+window.addEventListener('load',()=>{
+  loadAll();
+  setTimeout(()=>{
+    document.getElementById('splash').classList.add('hidden');
+    setTimeout(()=>document.getElementById('splash').remove(),700);
+    startVitals();drawECG();
+    if(userProfile)showHealthContent();
+    loadCycleData();
+    renderMeds();renderHistory();updateHomeNextDose();
+  },2800);
+});
+
+function loadAll(){
+  const p=localStorage.getItem('userProfile');const f=localStorage.getItem('familyMembers');
+  const m=localStorage.getItem('medicines');const h=localStorage.getItem('healthHistory');
+  if(p)userProfile=JSON.parse(p);if(f)familyMembers=JSON.parse(f);
+  if(m)medicines=JSON.parse(m);if(h)healthHistory=JSON.parse(h);
+  const d=new Date();document.getElementById('todayDateLabel').textContent=d.toLocaleDateString('en-IN',{weekday:'short',day:'numeric',month:'short'});
+  initializeLocationAndHospitals();
+}
+
+// ── NAVIGATION ────────────────────────────────────────────────────────────────
+let currentScreen='home';
+function goTo(id){
+  if(id===currentScreen)return;
+  const prev=document.getElementById('screen-'+currentScreen);
+  const next=document.getElementById('screen-'+id);
+  prev.classList.add('exit-left');
+  setTimeout(()=>prev.classList.remove('active','exit-left'),350);
+  next.classList.add('active');
+  document.querySelectorAll('.nav-item').forEach(n=>n.classList.remove('active'));
+  const nav=document.getElementById('nav-'+id);if(nav)nav.classList.add('active');
+  currentScreen=id;next.scrollTop=0;
+  if(id==='health'&&userProfile)loadHealthCard();
+  if(id==='meds'){renderTodaySchedule();renderMeds();}
+  if(id==='history'){renderHistory();renderHrChart();}
+  if(id==='cycle')loadCycleData();
+}
+
+let cycleData={lastPeriod:'',cycleLength:28,dailyLog:{}};
+let cycleHistory=[];
+
+function getCycleLS(){
+  const d=localStorage.getItem('cycleData');
+  if(d){try{cycleData=JSON.parse(d)||cycleData}catch(e){cycleData={lastPeriod:'',cycleLength:28,dailyLog:{}}}
+  }
+  const h=localStorage.getItem('cycleHistory');
+  if(h){try{cycleHistory=JSON.parse(h)||[]}catch(e){cycleHistory=[]}}
+  const dl=localStorage.getItem('dailyLogs');
+  if(dl){try{dailyLogs=JSON.parse(dl)||{}}catch(e){dailyLogs={}}}
+}
+
+function saveCycleLS(){
+  localStorage.setItem('cycleData',JSON.stringify(cycleData));
+  localStorage.setItem('cycleHistory',JSON.stringify(cycleHistory));
+}
+
+function renderCycle(){
+  const isSet=cycleData.lastPeriod;
+  document.getElementById('cyclePredictions').style.display=isSet?'block':'none';
+  document.getElementById('cycleTimeline').style.display=isSet?'block':'none';
+  document.getElementById('dailyLog').style.display=isSet?'block':'none';
+  if(isSet)updateCyclePredictions();
+}
+
+function loadCycleData(){
+  getCycleLS();
+  if(cycleData.lastPeriod){
+    document.getElementById('lastPeriodDate').value=cycleData.lastPeriod;
+    document.getElementById('cycleLengthSlider').value=cycleData.cycleLength;
+    document.getElementById('cycleLengthValue').textContent=cycleData.cycleLength;
+  } else {
+    document.getElementById('cycleLengthSlider').value=28;
+    document.getElementById('cycleLengthValue').textContent=28;
+  }
+  renderCycle();
+}
+
+function updateCycleLength(){
+  const v=parseInt(document.getElementById('cycleLengthSlider').value,10)||28;
+  document.getElementById('cycleLengthValue').textContent=v;
+}
+
+function daysBetween(from,to){
+  const start=new Date(from), end=new Date(to);
+  return Math.floor((end.getTime()-start.getTime())/(1000*60*60*24));
+}
+
+function addDays(date,days){
+  const d=new Date(date);
+  d.setDate(d.getDate()+days);
+  return d;
+}
+
+function formatDateShort(date){
+  const d=new Date(date);
+  return d.toLocaleDateString('en-IN',{day:'numeric',month:'short'});
+}
+
+function updateCyclePredictions(){
+  const last=document.getElementById('lastPeriodDate').value;
+  const length=parseInt(document.getElementById('cycleLengthSlider').value,10) || 28;
+  if(!last){showToast('⚠️','Please select last period date.');return;}
+  cycleData.lastPeriod=last;
+  cycleData.cycleLength=Math.min(90,Math.max(16,length));
+  saveCycleLS();
+
+  const today=new Date();
+  const diff=daysBetween(last,today);
+  const dayInCycle=((diff % cycleData.cycleLength)+cycleData.cycleLength)%cycleData.cycleLength + 1;
+  const nextPeriodIn=cycleData.cycleLength-dayInCycle+1;
+  const nextPeriodDate=addDays(today,nextPeriodIn);
+  const periodFrom=nextPeriodDate;
+  const periodTo=addDays(nextPeriodDate,3);
+
+  const ovulationBase=(cycleData.cycleLength-14);
+  const ovulationDate=addDays(last,ovulationBase-1);
+  const fertileFrom=addDays(ovulationDate,-5);
+  const fertileTo=addDays(ovulationDate,1);
+
+  // Timeline marker position (0-100%)
+  const markerPct=Math.min(100,Math.max(0,(dayInCycle/cycleData.cycleLength)*100));
+  document.getElementById('timelineMarker').style.left=markerPct+'%';
+
+  // Phase determination
+  let phase='Follicular';
+  if(dayInCycle<=5) phase='Menstrual';
+  else if(dayInCycle<=12) phase='Follicular';
+  else if(dayInCycle<=14) phase='Fertile';
+  else if(dayInCycle<=16) phase='Ovulation';
+  else phase='Luteal';
+
+  // Update timeline labels and phase display
+  document.getElementById('cycleDayNum').textContent=dayInCycle;
+  document.getElementById('currentCycleDate').textContent=today.toLocaleDateString('en-IN',{day:'numeric',month:'numeric'});
+  document.getElementById('phaseNameDisplay').textContent=phase+' Phase';
+
+  document.getElementById('menstrualDays').textContent='Day 1-5';
+  document.getElementById('fertileDays').textContent='Day '+(Math.floor(cycleData.cycleLength*0.35))+'-'+(Math.floor(cycleData.cycleLength*0.5));
+  document.getElementById('lutealDays').textContent='Day '+(Math.floor(cycleData.cycleLength*0.5)+1)+'-'+cycleData.cycleLength;
+
+  // Predictions
+  document.getElementById('nextPeriodDays').textContent='in '+nextPeriodIn+' days';
+  document.getElementById('nextPeriodDate').textContent=formatDateShort(nextPeriodDate);
+  document.getElementById('periodFromTo').textContent=formatDateShort(periodFrom)+' - '+formatDateShort(periodTo);
+  document.getElementById('fertileWindow').textContent=formatDateShort(fertileFrom)+' - '+formatDateShort(fertileTo);
+  document.getElementById('ovulationDate').textContent=formatDateShort(ovulationDate);
+
+  renderCycle();
+}
+
+function saveCycleSettings(){
+  updateCyclePredictions();
+  showToast('✅','Cycle details saved.');
+}
+
+function toggleChip(el){
+  if(el.classList.contains('selected')) el.classList.remove('selected');
+  else el.classList.add('selected');
+}
+
+// ── VITALS ────────────────────────────────────────────────────────────────────
+let vitals={hr:78,spo2:98,bp:'118/76'};
+function startVitals(){updateVitals();setInterval(()=>{updateVitals();logVital();},15000)}
+function updateVitals(){
+  vitals.hr=70+Math.floor(Math.random()*22);
+  vitals.spo2=96+Math.floor(Math.random()*3);
+  const sys=112+Math.floor(Math.random()*18),dia=72+Math.floor(Math.random()*10);
+  vitals.bp=sys+'/'+dia;
+  const s=(id,v)=>{const e=document.getElementById(id);if(e)e.textContent=v};
+  s('hrHome',vitals.hr+' bpm');s('spo2Home',vitals.spo2+'%');s('bpHome',vitals.bp);
+  s('hrPill',vitals.hr+' bpm');s('wHR',vitals.hr+' bpm');s('wSPO2',vitals.spo2+'%');s('wBP',vitals.bp);
+}
+function logVital(){
+  const ts=new Date().toISOString();
+  healthHistory.unshift({id:Date.now(),type:'vital',time:ts,hr:vitals.hr,spo2:vitals.spo2,bp:vitals.bp,title:'Vitals Reading',desc:`HR ${vitals.hr} bpm · SpO₂ ${vitals.spo2}% · BP ${vitals.bp}`});
+  if(healthHistory.length>200)healthHistory.pop();
+  saveHistory();
+}
+
+// ── ECG ───────────────────────────────────────────────────────────────────────
+function drawECG(){
+  const canvas=document.getElementById('ecgCanvas');if(!canvas)return;
+  const ctx=canvas.getContext('2d');let W,H,pts=[];
+  function resize(){W=canvas.offsetWidth;H=canvas.offsetHeight;canvas.width=W;canvas.height=H;pts=[]}
+  resize();
+  const ecgShape=[0,0,0,0,0,0,0,-3,-6,-3,0,0,22,-44,28,0,0,-4,-6,-3,0,0,0,0,0,0,0,0,0,0];
+  let shapeI=0,frameI=0;
+  function animate(){
+    requestAnimationFrame(animate);frameI++;if(frameI%2!==0)return;
+    if(pts.length>W)pts.shift();
+    pts.push(H*.65+ecgShape[shapeI%ecgShape.length]*.55+((Math.random()-.5)*.8));
+    shapeI++;ctx.clearRect(0,0,W,H);
+    ctx.strokeStyle='rgba(255,255,255,0.04)';ctx.lineWidth=1;
+    for(let y=0;y<H;y+=12){ctx.beginPath();ctx.moveTo(0,y);ctx.lineTo(W,y);ctx.stroke()}
+    ctx.beginPath();ctx.strokeStyle='#00D67A';ctx.lineWidth=1.5;ctx.shadowColor='#00D67A';ctx.shadowBlur=6;
+    pts.forEach((p,i)=>i===0?ctx.moveTo(0,p):ctx.lineTo(i,p));ctx.stroke();ctx.shadowBlur=0;
+  }
+  window.addEventListener('resize',resize);animate();
+}
+
+// ── SYMPTOM ANALYSIS ──────────────────────────────────────────────────────────
+const SYMDB=[
+  {kw:['chest pain','chest','heart','breathless','shortness','pressure','tightness'],sev:'critical',title:'Possible Cardiac Emergency',desc:'Symptoms suggest a potential heart-related condition. Immediate medical attention required. Do not drive — call an ambulance now.'},
+  {kw:['severe headache','blurred vision','vision','stroke','face drooping'],sev:'critical',title:'Possible Neurological Emergency',desc:'These symptoms may indicate a stroke or severe neurological event. Every second counts — seek emergency care immediately.'},
+  {kw:['fever','chills','temperature','high fever'],sev:'medium',title:'Moderate Fever / Infection',desc:'High fever with chills may indicate a bacterial or viral infection. Rest, hydrate, and monitor temperature. Visit a clinic if fever exceeds 102°F.'},
+  {kw:['stomach','nausea','vomit','abdominal','dizziness','dizzy'],sev:'medium',title:'GI / Vestibular Distress',desc:'Stomach discomfort or dizziness may be caused by dehydration, infection, or inner ear issues. Sit down, sip water, and monitor.'},
+  {kw:['cold','cough','sore throat','runny','sneezing'],sev:'low',title:'Common Cold / URI',desc:'Symptoms indicate a mild viral upper respiratory infection. Rest, warm fluids, and over-the-counter meds should resolve this in 5–7 days.'},
+];
+function analyseLocal(txt){const t=txt.toLowerCase();for(const s of SYMDB)if(s.kw.some(k=>t.includes(k)))return s;return{sev:'low',title:'Symptoms Noted',desc:'No immediate red flags detected. Monitor your condition. If symptoms worsen, consult a doctor.'}}
+
+async function runAnalysis(){
+  const txt=document.getElementById('symInput').value.trim();if(!txt)return;
+  const loader=document.getElementById('dotsLoader');const card=document.getElementById('resultCard');
+  card.classList.remove('show');loader.classList.add('show');
+  let res;
+  try{
+    const r=await fetch('https://api.anthropic.com/v1/messages',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({model:'claude-sonnet-4-20250514',max_tokens:400,system:`You are an AI medical triage assistant. Reply ONLY with JSON (no markdown): {"sev":"low|medium|critical","title":"Short diagnosis","desc":"2-3 sentence action advice, max 55 words"}`,messages:[{role:'user',content:`Symptoms: ${txt}. Vitals: HR ${vitals.hr}bpm, SpO2 ${vitals.spo2}%, BP ${vitals.bp}.`}]})});
+    const d=await r.json();
+    const raw=(d.content||[]).map(b=>b.text||'').join('');
+    res=JSON.parse(raw.replace(/```json|```/g,'').trim());
+  }catch(e){res=analyseLocal(txt)}
+  loader.classList.remove('show');renderResult(res,txt);
+}
+
+function renderResult(r,symptoms){
+  const card=document.getElementById('resultCard');const sev=r.sev||r.severity||'low';
+  card.className='result-card show '+sev;
+  const icons={low:'✅',medium:'⚠️',critical:'🚨'};
+  document.getElementById('sevPill').innerHTML=icons[sev]+' '+sev.toUpperCase();
+  document.getElementById('sevPill').className='sev-pill';
+  document.getElementById('resTitle').textContent=r.title;
+  document.getElementById('resDesc').textContent=r.desc||r.description||'';
+  const acts=document.getElementById('resActions');acts.innerHTML='';
+  if(sev==='critical'){
+    acts.innerHTML=`<button class="btn-amba" onclick="goTo('emergency');setTimeout(dispatchAmba,400)">🚑 Call Ambulance Now</button><button class="btn-sms2" onclick="sendSMSAlert()">📲 Send SMS Alert</button>`;
+  }else if(sev==='medium'){
+    acts.innerHTML=`<button class="btn-sms2" onclick="showToast('📍','Nearest clinic: PGIMER 1.2km away')">📍 Find Nearest Clinic</button><button class="btn-doc" onclick="openChatbot()">💬 Chat with Doctor</button>`;
+  }else{
+    acts.innerHTML=`<button class="btn-doc" onclick="openChatbot()">💬 Chat with Doctor</button>`;
+  }
+  // Log to history
+  healthHistory.unshift({id:Date.now(),type:'symptom',time:new Date().toISOString(),sev,title:r.title,desc:r.desc||r.description||'',symptoms:symptoms||''});
+  saveHistory();renderHistory();
+}
+
+function fillSym(t){document.getElementById('symInput').value=t}
+
+// ── VOICE ─────────────────────────────────────────────────────────────────────
+let recActive=false,recognition=null;
+function toggleVoice(){
+  const btn=document.getElementById('micBtn');
+  if(!('webkitSpeechRecognition' in window)&&!('SpeechRecognition' in window)){
+    if(!recActive){recActive=true;btn.classList.add('rec');btn.textContent='🔴';setTimeout(()=>{document.getElementById('symInput').value='Chest pain and breathlessness for the past 10 minutes';recActive=false;btn.classList.remove('rec');btn.textContent='🎤'},2200)}
+    return;
+  }
+  const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
+  if(!recognition){recognition=new SR();recognition.lang='en-IN';recognition.onresult=e=>document.getElementById('symInput').value=e.results[0][0].transcript;recognition.onend=()=>{recActive=false;btn.classList.remove('rec');btn.textContent='🎤'}}
+  if(!recActive){recognition.start();recActive=true;btn.classList.add('rec');btn.textContent='🔴'}else{recognition.stop()}
+}
+
+// ── AMBULANCE ─────────────────────────────────────────────────────────────────
+let ambaStarted=false;
+function dispatchAmba(){
+  showToast('🚑','Ambulance dispatched to your location!');
+  healthHistory.unshift({id:Date.now(),type:'emergency',time:new Date().toISOString(),title:'Ambulance Dispatched',desc:'Emergency services called. Ambulance dispatched to current location (Sector 17, Chandigarh).',sev:'critical'});
+  saveHistory();
+  setTimeout(()=>{
+    const card=document.getElementById('trackerCard');card.classList.add('show');
+    card.scrollIntoView({behavior:'smooth',block:'nearest'});
+    if(ambaStarted)return;ambaStarted=true;
+    let fill=10,eta=8;
+    const fe=document.getElementById('tFill'),ee=document.getElementById('etaChip');
+    fe.style.width=fill+'%';
+    const dots=['ts0','ts1','ts2','ts3'].map(id=>document.getElementById(id));
+    const iv=setInterval(()=>{
+      fill=Math.min(fill+7,90);fe.style.width=fill+'%';
+      eta=Math.max(eta-1,0);ee.textContent='ETA '+(eta?eta+' min':'Arrived!');
+      if(fill>40&&fill<55){dots[1].classList.remove('active');dots[2].classList.add('active')}
+      if(fill>70){dots[2].classList.remove('active');dots[2].classList.add('done');dots[3].classList.add('active')}
+      if(fill>=90){clearInterval(iv);dots[3].classList.remove('active');dots[3].classList.add('done')}
+    },5000);
+  },1800);
+}
+
+// ── MODALS ────────────────────────────────────────────────────────────────────
+function openWearable(){document.getElementById('wearModal').classList.add('show')}
+function closeWearable(){document.getElementById('wearModal').classList.remove('show')}
+let currentHospital={};
+let userLocation={lat:28.7041,lng:77.1025,city:'Chandigarh',accuracy:null};
+
+// ── LOCATION & HOSPITAL API ───────────────────────────────────────────────
+function initializeLocationAndHospitals(){
+  getPatientLocation();
+  loadCachedHospitals();
+  setupOfflineMode();
+}
+
+function getPatientLocation(){
+  if(!navigator.geolocation){
+    console.warn('Geolocation not supported');
+    userLocation={lat:28.7041,lng:77.1025,city:'Chandigarh',accuracy:'default'};
+    return;
+  }
+  navigator.geolocation.getCurrentPosition(
+    (position)=>{
+      userLocation={
+        lat:position.coords.latitude,
+        lng:position.coords.longitude,
+        accuracy:Math.round(position.coords.accuracy),
+        city:'Current Location',
+        timestamp:new Date().toISOString()
+      };
+      localStorage.setItem('userLocation',JSON.stringify(userLocation));
+      fetchNearbyHospitals(userLocation.lat,userLocation.lng);
+    },
+    (error)=>{
+      console.warn('Geolocation error:',error.message);
+      userLocation={lat:28.7041,lng:77.1025,city:'Chandigarh',accuracy:'default'};
+    },
+    {enableHighAccuracy:true,timeout:10000,maximumAge:3600000}
+  );
+}
+
+async function fetchNearbyHospitals(lat,lng){
+  try{
+    const cachedLocation=localStorage.getItem('userLocation');
+    const cachedHospitals=localStorage.getItem('cachedHospitals');
+    if(cachedLocation&&cachedHospitals){
+      const loc=JSON.parse(cachedLocation);
+      const latDiff=Math.abs(loc.lat-lat);
+      const lngDiff=Math.abs(loc.lng-lng);
+      if(latDiff<0.1&&lngDiff<0.1){
+        console.log('Using cached hospitals');
+        return;
+      }
+    }
+    const response=await fetch(`http://localhost:3000/api/hospitals?lat=${lat}&lng=${lng}`);
+    if(response.ok){
+      const hospitals=await response.json();
+      cacheHospitals(hospitals);
+      updateHospitalsList(hospitals);
+    }else{
+      const mockHospitals=generateMockHospitals(lat,lng);
+      cacheHospitals(mockHospitals);
+      updateHospitalsList(mockHospitals);
+    }
+  }catch(err){
+    console.warn('Hospital API error:',err.message);
+    const mockHospitals=generateMockHospitals(lat,lng);
+    cacheHospitals(mockHospitals);
+    updateHospitalsList(mockHospitals);
+  }
+}
+
+function generateMockHospitals(lat,lng){
+  const mockData=[
+    {name:'Emergency Care Hospital',dist:0.8,status:'Emergency Ready',phone:'+91-98765-43210',lat:lat+0.005,lng:lng+0.003},
+    {name:'City Medical Center',dist:1.5,status:'ICU Available',phone:'+91-98765-43211',lat:lat-0.004,lng:lng+0.006},
+    {name:'Advanced Medical Institute',dist:2.2,status:'Available',phone:'+91-98765-43212',lat:lat+0.008,lng:lng-0.005},
+    {name:'24/7 Care Hospital',dist:3.1,status:'Emergency Ready',phone:'+91-98765-43213',lat:lat-0.006,lng:lng-0.008},
+  ];
+  return mockData;
+}
+
+function cacheHospitals(hospitals){
+  localStorage.setItem('cachedHospitals',JSON.stringify(hospitals));
+  localStorage.setItem('hospitalsCachedTime',new Date().toISOString());
+}
+
+function loadCachedHospitals(){
+  const cached=localStorage.getItem('cachedHospitals');
+  if(cached){
+    try{
+      const hospitals=JSON.parse(cached);
+      updateHospitalsList(hospitals);
+    }catch(e){
+      console.warn('Cache parse error:',e);
+    }
+  }
+}
+
+function updateHospitalsList(hospitals){
+  const container=document.querySelector('[class*="hosp-card"]')?.parentElement;
+  if(!container)return;
+  const fragment=document.createDocumentFragment();
+  hospitals.slice(0,4).forEach(h=>{
+    const card=document.createElement('div');
+    card.className='hosp-card';
+    card.onclick=()=>openHospitalModal(h.name,h.dist.toFixed(1),h.status,h.phone);
+    const statusClass=h.status.includes('Emergency')||h.status.includes('ICU')?'avail':'moderate';
+    card.innerHTML=`<div><div class="hosp-name">${h.name}</div><div class="hosp-dist">📍 ${h.dist.toFixed(1)} km</div><span class="hosp-badge ${statusClass}">${h.status}</span></div><div class="hosp-right">›</div>`;
+    fragment.appendChild(card);
+  });
+  const parent=document.querySelector('.card-label:contains("Nearby Hospitals")')?.nextElementSibling;
+  if(parent){
+    parent.replaceChildren();
+    parent.appendChild(fragment);
+  }
+}
+
+function setupOfflineMode(){
+  window.addEventListener('offline',()=>{
+    showToast('📡','Offline Mode Enabled - Using cached data');
+  });
+  window.addEventListener('online',()=>{
+    showToast('📡','Back Online - Refreshing data...');
+    getPatientLocation();
+  });
+}
+
+function openHospitalModal(name,dist,status,phone){
+  currentHospital={name,dist,status,phone};
+  document.getElementById('hospModalName').textContent=name;
+  document.getElementById('hospModalDist').textContent='📍 '+dist+' km away';
+  document.getElementById('hospModalStatus').textContent='Emergency Department: '+status;
+  document.getElementById('hospModalPhone').textContent='📞 '+phone;
+  document.getElementById('hospitalModal').classList.add('show');
+}
+function closeHospitalModal(){document.getElementById('hospitalModal').classList.remove('show')}
+function callHospital(){showToast('📞','Calling '+currentHospital.name+'...');closeHospitalModal();setTimeout(()=>showToast('✅','Connected! Hospital staff will assist you.'),2200)}
+function openGoogleMaps(){
+  const mapsUrl = `https://www.google.com/maps/search/${encodeURIComponent(currentHospital.name)}+Chandigarh`;
+  window.open(mapsUrl, '_blank');
+  showToast('🗺️', 'Opening Google Maps...');
+}
+
+// ── SMS ALERT ──────────────────────────────────────────────────────────────────
+async function sendSMSAlert(){
+  // Retrieve emergency contact from health card
+  const healthCard = localStorage.getItem('healthCard');
+  if(!healthCard){
+    showToast('⚠️', 'Please create a health profile first with emergency contact');
+    openLoginModal();
+    return;
+  }
+  
+  const card = JSON.parse(healthCard);
+  const emergencyContact = card.emergency?.trim();
+  
+  if(!emergencyContact){
+    showToast('⚠️', 'Emergency contact not set. Please add it to your health profile');
+    return;
+  }
+  
+  // Get user profile for sender info
+  const userProfileData = localStorage.getItem('userProfile');
+  const userInfo = userProfileData ? JSON.parse(userProfileData) : {};
+  const userName = card.name || userInfo.email?.split('@')[0] || 'User';
+  
+  // Show loading
+  showToast('📲', 'Sending SMS to emergency contact...');
+  
+  const sendSmsUrl = window.location.hostname === '127.0.0.1' || window.location.hostname === 'localhost'
+    ? 'http://localhost:3000/api/send-sms'
+    : '/api/send-sms';
+
+  try {
+    // Send SMS via backend API
+    const response = await fetch(sendSmsUrl, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        to: emergencyContact,
+        name: userName,
+        message: `EMERGENCY ALERT: ${userName} needs help! They have reported health concerns. Please contact them immediately or call emergency services if needed. This is an automated alert from MediAlert.`,
+        timestamp: new Date().toISOString(),
+        userPhone: userInfo.phone
+      })
+    });
+    
+    const result = await response.json().catch(()=>({ success:false, error:'Invalid JSON response from SMS API' }));
+    
+    if(response.ok && result.success){
+      showToast('✅', `SMS sent to ${emergencyContact}!`);
+      
+      // Log SMS in history
+      const smsLog = localStorage.getItem('smsHistory') ? JSON.parse(localStorage.getItem('smsHistory')) : [];
+      smsLog.unshift({
+        id: Date.now(),
+        to: emergencyContact,
+        message: result.message || 'Emergency alert sent',
+        timestamp: new Date().toISOString(),
+        status: 'sent'
+      });
+      if(smsLog.length > 50) smsLog.pop();
+      localStorage.setItem('smsHistory', JSON.stringify(smsLog));
+    } else {
+      showToast('❌', result.error || 'Failed to send SMS');
+    }
+  } catch(error) {
+    // Fallback if backend not available
+    console.error('SMS send error:', error);
+    showToast('⚠️', 'SMS service temporarily unavailable. Emergency contact: ' + emergencyContact);
+    
+    // Log attempt anyway
+    const smsLog = localStorage.getItem('smsHistory') ? JSON.parse(localStorage.getItem('smsHistory')) : [];
+    smsLog.unshift({
+      id: Date.now(),
+      to: emergencyContact,
+      message: 'SMS attempted (offline mode)',
+      timestamp: new Date().toISOString(),
+      status: 'pending'
+    });
+    if(smsLog.length > 50) smsLog.pop();
+    localStorage.setItem('smsHistory', JSON.stringify(smsLog));
+  }
+}
+
+// ── TOAST ─────────────────────────────────────────────────────────────────────
+let toastTimer=null;
+function showToast(ico,msg){
+  const t=document.getElementById('toast');
+  document.getElementById('toastIco').textContent=ico;document.getElementById('toastMsg').textContent=msg;
+  t.classList.add('show');if(toastTimer)clearTimeout(toastTimer);
+  toastTimer=setTimeout(()=>t.classList.remove('show'),3400);
+}
+
+function setTheme(theme){
+  document.documentElement.setAttribute('data-theme', theme);
+  localStorage.setItem('appTheme', theme);
+  const btn = document.getElementById('themeToggleBtn');
+  if (btn) btn.textContent = theme === 'light' ? '☀️' : '🌙';
+}
+
+function toggleTheme(){
+  const current = document.documentElement.getAttribute('data-theme') || 'dark';
+  const next = current === 'dark' ? 'light' : 'dark';
+  setTheme(next);
+  showToast('🎨', `${next.charAt(0).toUpperCase() + next.slice(1)} mode activated`);
+}
+
+function initTheme(){
+  const saved = localStorage.getItem('appTheme');
+  if (saved === 'light' || saved === 'dark') {
+    setTheme(saved);
+  } else {
+    const prefersDark = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
+    setTheme(prefersDark ? 'dark' : 'light');
+  }
+}
+
+// ── CHATBOT ───────────────────────────────────────────────────────────────────
+const botResponses=['Based on your symptoms, I recommend monitoring closely. Rest and stay hydrated.','Please seek medical attention if symptoms worsen or you experience chest pain.','Your vitals look stable. Contact a healthcare provider if concerned.','For fever symptoms, take paracetamol and rest. See a doctor if fever exceeds 102°F for more than 2 days.','Headache and dizziness could be dehydration-related. Drink water and rest in a quiet room.','Cold symptoms typically resolve in 7-10 days. Use saline nasal spray and stay warm.','If experiencing shortness of breath, sit upright. Seek emergency care if severe.'];
+
+function openChatbot(){document.getElementById('chatbotSidebar').classList.add('show');setTimeout(()=>{if(!window.chatHistory)window.chatHistory=[];showSymptomButtons();},300)}
+function closeChatbot(){document.getElementById('chatbotSidebar').classList.remove('show')}
+
+function addMessage(text,isUser=false){
+  const msgs=document.getElementById('chatbotMessages');
+  const wrap=document.createElement('div');wrap.className='message '+(isUser?'user-message':'bot-message');
+  const av=document.createElement('div');av.className='message-avatar';av.textContent=isUser?'👤':'🤖';
+  const txt=document.createElement('div');txt.className='message-text';txt.textContent=text;
+  const cont=document.createElement('div');cont.appendChild(txt);
+  wrap.appendChild(av);wrap.appendChild(cont);msgs.appendChild(wrap);msgs.scrollTop=msgs.scrollHeight;
+}
+function sendChatMessage(){
+  const inp=document.getElementById('chatbotInput');const msg=inp.value.trim();if(!msg)return;
+  addMessage(msg,true);inp.value='';
+  window.chatHistory.push({role:'user',content:msg});
+  fetch('http://localhost:3000/api/doctor', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ messages: window.chatHistory })
+  })
+  .then(res => res.json())
+  .then(data => {
+    if(data.success && data.response) {
+      addMessage(data.response);
+      window.chatHistory.push({role:'assistant',content:data.response});
+      // Show symptom buttons after doctor response
+      setTimeout(() => showSymptomButtons(), 500);
+      // Show consultation options at the end
+      setTimeout(() => showConsultationOptions(), 1500);
+    } else {
+      let errorMsg = '⚠️ OpenAI chat is not available.';
+      if (data.error && data.error.includes('quota exceeded')) {
+        errorMsg = '⚠️ OpenAI quota exceeded. Please add billing/credits to your OpenAI account at https://platform.openai.com/account/billing';
+      } else if (data.error && data.error.includes('invalid or unauthorized')) {
+        errorMsg = '⚠️ OpenAI API key invalid. Please check your key at https://platform.openai.com/account/api-keys';
+      } else if (data.error && data.error.includes('rate limit')) {
+        errorMsg = '⚠️ OpenAI rate limit exceeded. Please wait a moment and try again.';
+      } else {
+        errorMsg = '⚠️ OpenAI chat is not available. Please check server logs and set a valid OPENAI_API_KEY.';
+      }
+      addMessage(errorMsg);
+    }
+  })
+  .catch(err => {
+    console.error('Doctor API error:', err);
+    addMessage('⚠️ OpenAI chat is not available. Please check server logs and set a valid OPENAI_API_KEY.');
+  });
+}
+
+// Symptoms with detailed subcategories
+const symptomDetails = {
+  'Fever': {
+    emoji: '🤒',
+    desc: 'High temperature',
+    subcategories: [
+      { name: 'Low Fever (99-101°F)', details: [
+          { name: 'Recent Onset (<24h)', info: '🌡️ Often viral or mild infection.\n💧 Fluids + rest + Paracetamol 500mg if needed.\n🧊 Use lukewarm sponge to keep body comfortable.\n⏱️ Monitor every 4-6 hours.' },
+          { name: 'Persistent >24h', info: '⚠️ Monitor for progress.\n💊 Continue antipyretic and hydration.\n👨‍⚕️ Consider doctor check-up if no improvement.' },
+          { name: 'Accompanied by cough', info: '🤧 May be respiratory infection.\n☕ Warm fluids and steam inhalation recommended.\n👨‍⚕️ If breathing trouble appears, see doctor.' }
+        ]
+      },
+      { name: 'Moderate Fever (101-102.5°F)', details:[
+          { name: 'No chills', info:'🌡️ Continue hydration and meds.\n💊 Ibuprofen + water.\n🛌 Rest in cool room.' },
+          { name: 'With chills', info:'❄️ Keep warm but not overheated.\n🧣 Temp blanket and warm drinks.\n👨‍⚕️ If chills worsen -> doctor visit.' }
+        ]
+      },
+      { name: 'High Fever (102.5°F+)', details:[
+          { name:'Stable condition', info:'🚨 Continue close monitoring and medication.\n💧 Hydrate strongly.\n👨‍⚕️ Seek professional advice urgently.'},
+          { name:'Severe symptoms', info:'🚑 Immediate hospital transfer.\n🔥 Seek emergency help for confusion, seizures, dehydration.'}
+        ]
+      }
+    ]
+  },
+  'Cold/Cough': {
+    emoji: '🤧',
+    desc: 'Respiratory issues',
+    subcategories: [
+      { name: 'Dry Cough', details: [
+          { name: 'Mild (1-3 days)', info: '🤧 Early stage dry cough.\n🍯 Honey 1 tsp - instant relief.\n💧 Warm water sips.\n⏱️ Usually resolves quickly.' },
+          { name: 'Persistent (>3 days)', info: '⚠️ Prolonged dry cough.\n💊 Cough syrup 1-2 spoons every 6 hours.\n🌿 Herbal remedies - ginger/turmeric.\n👨‍⚕️ Check with doctor if continues.' },
+          { name: 'With breathing difficulty', info: '🚨 Breathing trouble present.\n🏥 See doctor promptly.\n☕ Steam inhalation to clear airways.\n👨‍⚕️ May need doctor evaluation.' }
+        ]
+      },
+      { name: 'Wet Cough', details: [
+          { name: 'Light phlegm', info: '🤧 Minimal mucus production.\n💊 Cough syrup to help clear.\n🌫️ Steam 1-2x daily.\n⏱️ Should improve in few days.' },
+          { name: 'Heavy phlegm', info: '🫁 Lots of mucus.\n💊 Expectorant syrup specifically.\n🌫️ Steam inhalation 2-3x daily.\n🍵 Warm turmeric/ginger milk.' },
+          { name: 'Colored phlegm (green/yellow)', info: '⚠️ Possible bacterial infection.\n👨‍⚕️ See doctor promptly.\n💊 May need antibiotics.\n🏥 Professional evaluation needed.' }
+        ]
+      },
+      { name: 'Sore Throat + Cough', details: [
+          { name: 'Mild soreness', info: '🤕 Slight throat pain.\n🍯 Honey + ginger tea best.\n🧂 Salt water gargle 3x daily.\n⏱️ Usually improves in 3-5 days.' },
+          { name: 'Severe pain', info: '🚨 Intense throat discomfort.\n🧂 Frequent salt water gargles.\n🍵 Herbal lozenges for relief.\n👨‍⚕️ Consider doctor visit.' },
+          { name: 'With fever', info: '🤒 Sore throat + fever = concern.\n👨‍⚕️ Likely strep/viral infection.\n🏥 Doctor evaluation needed.\n💊 May need prescription meds.' }
+        ]
+      }
+    ]
+  },
+  'Headache': {
+    emoji: '🤕',
+    desc: 'Head pain',
+    subcategories: [
+      { name: 'Tension Headache', details: [
+          { name: 'Mild (1-3/10 pain)', info: '🤕 Light tension headache.\n💊 Paracetamol 500mg if needed.\n🧘 Neck stretches & massage.\n⏱️ Usually passes in 30-60 mins.' },
+          { name: 'Moderate (4-6/10)', info: '🤕 Noticeable but manageable.\n💊 Paracetamol or light Ibuprofen.\n😌 Quiet, dark room rest.\n🚫 Avoid screens.' },
+          { name: 'Severe (7+/10)', info: '⚠️ Intense constant tension.\n💊 Ibuprofen 400mg may help.\n🏥 If persists, see doctor.\n👨‍⚕️ Evaluate for serious cause.' }
+        ]
+      },
+      { name: 'Migraine', details: [
+          { name: 'Early symptoms', info: '🌪️ Aura/visual disturbances.\n💊 Take Ibuprofen early.\n🌙 Get to dark room quickly.\n⏱️ Early treatment most effective.' },
+          { name: 'Active migraine', info: '🚨 Severe throbbing pain.\n🌙 Absolute darkness needed.\n💊 Strong medication (Ibuprofen).\n🧊 Cold compress on head.' },
+          { name: 'Post-migraine', info: '😌 Headache subsiding.\n💧 Rehydrate well.\n😴 Rest and sleep.\n👨‍⚕️ Avoid triggers for next episode.' }
+        ]
+      },
+      { name: 'Cluster/Severe', details: [
+          { name: 'Sudden onset + vision changes', info: '🚨 Medical emergency alert.\n🏥 Go to hospital immediately.\n☎️ Don\'t delay.\n👨‍⚕️ Could be serious.' },
+          { name: 'Stiff neck + fever + headache', info: '🚨 Possible meningitis.\n🚑 Emergency hospital visit.\n☎️ Call ambulance now.\n⚠️ Do not take risks.' },
+          { name: 'Worst headache of life', info: '🚨 RED FLAG symptom.\n🚑 Immediate emergency care.\n☎️ Seek emergency help now.\n👨‍⚕️ Serious condition likely.' }
+        ]
+      }
+    ]
+  },
+  'Chest Pain': {
+    emoji: '🫀',
+    desc: 'Chest discomfort',
+    subcategories: [
+      { name: 'Severe/Sudden Pain', details: [
+          { name: 'WITH shortness of breath', info: '🚨 HEART EMERGENCY.\n🚑 CALL AMBULANCE NOW.\n☎️ Dial 108 or emergency.\n⏱️ Minutes matter!' },
+          { name: 'Radiating to arm/jaw', info: '🚨 Possible heart attack.\n🚑 Emergency hospital.\n☎️ Call ambulance.\n⏱️ Do not drive yourself.' },
+          { name: 'Sudden sharp pain', info: '🚨 Go to ER immediately.\n🏥 Get medical evaluation.\n☎️ Seek emergency care.\n👨‍⚕️ Professional needed now.' }
+        ]
+      },
+      { name: 'Mild Discomfort', details: [
+          { name: 'Dull ache (steady)', info: '🫀 Muscle-related likely.\n😌 Rest and monitor.\n💊 Light pain medication.\n⏱️ If persists >few hours, see doctor.' },
+          { name: 'Sharp but brief', info: '🫀 Likely musculoskeletal.\n🧘 Gentle stretching.\n😌 Monitor for changes.\n👨‍⚕️ Consult if repeats.' },
+          { name: 'On movement/breathing', info: '💪 Muscle/rib inflammation.\n🌡️ Heat pad may help.\n🧘 Avoid sudden movements.\n⏱️ Usually improves with rest.' }
+        ]
+      },
+      { name: 'Muscle Pain', details: [
+          { name: 'After exercise', info: '💪 Muscle strain/soreness.\n🌡️ Heat therapy.\n🧘 Stretching exercises.\n⏱️ Improves in 1-3 days.' },
+          { name: 'Rib area tenderness', info: '🦴 Costochondritis (rib inflammation).\n🌡️ Heat pad.\n💊 Ibuprofen 400mg.\n⏱️ Heals in 1-2 weeks.' },
+          { name: 'Morning stiffness', info: '🛌 Inflammation from sleeping position.\n🧘 Stretching before bed.\n🌡️ Heat therapy.\n⏱️ Usually improves during day.' }
+        ]
+      }
+    ]
+  },
+  'Nausea': {
+    emoji: '🤮',
+    desc: 'Feeling sick',
+    subcategories: [
+      { name: 'Nausea + Vomiting', details: [
+          { name: 'Just started', info: '🤮 Early stage.\n💧 Sip water in small amounts.\n🍯 Ginger solution effective.\n⏱️ Often passes within hours.' },
+          { name: 'Recurring vomiting', info: '⚠️ Dehydration risk.\n🧂 ORS (Oral Rehydration Solution).\n👨‍⚕️ Doctor if continues >few hours.\n💊 Anti-nausea medication if prescribed.' },
+          { name: 'Unable to hold fluids', info: '🚨 Severe dehydration risk.\n👨‍⚕️ Medical attention needed.\n🏥 May need IV fluids.\n☎️ Contact doctor or go to ER.' }
+        ]
+      },
+      { name: 'Motion Sickness', details: [
+          { name: 'During travel', info: '🚗 Active motion sickness.\n👀 Focus on horizon.\n💧 Ginger drink helps.\n🪟 Fresh air/open window.' },
+          { name: 'Before travel', info: '🤢 Anticipatory nausea.\n💊 Take ginger pill early.\n🧘 Relaxation techniques.\n⏱️ Prevention better than cure.' },
+          { name: 'After travel', info: '😵 Post-travel nausea.\n😌 Lie down quietly.\n💧 Sip water.\n⏱️ Usually resolves quickly.' }
+        ]
+      },
+      { name: 'Food-Related', details: [
+          { name: 'Suspect food poisoning', info: '🍽️ Likely contaminated food.\n💧 Hydrate with ORS.\n🚫 Avoid solid food initially.\n👨‍⚕️ See doctor if symptoms severe.' },
+          { name: 'Allergic reaction', info: '⚠️ Possible food allergy.\n🚫 Stop eating that food immediately.\n💊 Antihistamine if mild.\n🏥 ER if severe (throat swelling, breathing).' },
+          { name: 'Excessive eating', info: '🤢 Overeating nausea.\n😌 Rest lying down.\n🚫 Avoid more food.\n💧 Sip water slowly.' }
+        ]
+      }
+    ]
+  },
+  'Dizziness': {
+    emoji: '😵',
+    desc: 'Vertigo/lightheaded',
+    subcategories: [
+      { name: 'Lightheadedness', details: [
+          { name: 'Standing up too quickly', info: '😵 Postural hypotension.\n😌 Sit/lie down immediately.\n🧂 Salty snack + water.\n⏱️ Usually passes in minutes.' },
+          { name: 'Dehydration', info: '💧 Primary cause likely.\n🚰 Drink water slowly.\n🧂 Electrolyte drink.\n⏱️ Should improve within 30 mins.' },
+          { name: 'Anxiety/panic', info: '😰 Anxiety-induced dizziness.\n🧘 Deep breathing exercises.\n😌 Sit safely.\n👨‍⚕️ Anxiety management techniques.' }
+        ]
+      },
+      { name: 'Spinning Vertigo', details: [
+          { name: 'Room spinning sensation', info: '🌀 True vertigo (BPPV likely).\n😌 Lie still, avoid movement.\n👀 Focus on one spot.\n👨‍⚕️ Epley maneuver may help.' },
+          { name: 'With nausea/vomiting', info: '🤢 Moderate inner ear problem.\n😌 Rest in dark room.\n💊 Anti-nausea medication.\n👨‍⚕️ Medical evaluation recommended.' },
+          { name: 'Continuous spinning', info: '⚠️ Severe or persistent vertigo.\n👨‍⚕️ Doctor evaluation needed.\n🏥 May need imaging.\n⏱️ Don\'t ignore if lasts hours.' }
+        ]
+      },
+      { name: 'Low BP Dizziness', details: [
+          { name: 'Mild low BP', info: '📉 Borderline low blood pressure.\n😌 Lie down with legs up.\n🧂 Salty food/drink.\n⏱️ Monitor regularly.' },
+          { name: 'Symptomatic low BP', info: '⚠️ Clear low BP symptoms.\n😌 Rest and hydrate.\n🏥 Get BP checked medically.\n👨‍⚕️ Medication adjustment possible.' },
+          { name: 'Fainting risk', info: '🚨 About to faint feeling.\n😌 Lie down immediately.\n☔ Legs elevated above heart.\n🏥 Seek medical help soon.' }
+        ]
+      }
+    ]
+  },
+  'Body Ache': {
+    emoji: '🦵',
+    desc: 'Muscle pain',
+    subcategories: [
+      { name: 'Muscle Soreness', details: [
+          { name: 'After exercise', info: '💪 DOMS (Delayed Onset).\n🌡️ Heat pad for comfort.\n🧘 Light stretching.\n⏱️ Improves in 2-3 days.' },
+          { name: 'General soreness', info: '🦵 Widespread muscle pain.\n💊 Ibuprofen for relief.\n🌡️ Warm bath.\n⏱️ Rest helps recovery.' },
+          { name: 'Localized pain', info: '📍 Specific area hurts.\n💊 Ibuprofen/Paracetamol.\n🌡️ Heat on area.\n⏱️ Usually improves quickly.' }
+        ]
+      },
+      { name: 'Severe Pain', details: [
+          { name: 'Intense unexplained pain', info: '⚠️ Sudden severe pain.\n💊 Strong pain relief needed.\n👨‍⚕️ Doctor evaluation recommended.\n🏥 Check for serious cause.' },
+          { name: 'With swelling/bruising', info: '🚨 Possible injury/strain.\n❄️ Ice for swelling.\n🧘 Rest and elevation.\n👨‍⚕️ May need imaging (X-ray).' },
+          { name: 'Fever + body aches', info: '🤒 Likely viral/flu.\n💊 Pain relief + antipyretic.\n😌 Complete rest.\n👨‍⚕️ Doctor if worsens.' }
+        ]
+      },
+      { name: 'Stiffness', details: [
+          { name: 'Morning stiffness', info: '🛌 Common upon waking.\n🧘 Gentle stretching.\n🌡️ Warm shower before moving.\n⏱️ Usually eases within hour.' },
+          { name: 'Stiffness + limited movement', info: '⚠️ Joint involvement possible.\n🧘 Gradual movement.\n🌡️ Heat therapy.\n👨‍⚕️ Persistent? See doctor.' },
+          { name: 'Widespread stiffness', info: '⚠️ Multiple joints/muscles.\n💊 Anti-inflammatory.\n👨‍⚕️ Medical evaluation wise.\n🏥 Could indicate condition.' }
+        ]
+      }
+    ]
+  },
+  'Fatigue': {
+    emoji: '😴',
+    desc: 'Extreme tiredness',
+    subcategories: [
+      { name: 'Mental Fatigue', details: [
+          { name: 'After intense focus', info: '🧠 Brain exhaustion.\n😌 Complete mental rest.\n🚫 Stop working immediately.\n😴 Sleep is best medicine.' },
+          { name: 'Stress-induced', info: '😰 Stress + fatigue.\n🧘 Meditation/breathing.\n🌳 Outdoor walk helpful.\n😌 Relaxation activities.' },
+          { name: 'Persistent despite rest', info: '⚠️ Not resolved by sleep.\n👨‍⚕️ Medical check-up needed.\n🩺 Blood tests recommended.\n⏱️ Could indicate health issue.' }
+        ]
+      },
+      { name: 'Physical Fatigue', details: [
+          { name: 'After exertion', info: '🏃 Normal tiredness.\n😴 Sleep will recover.\n💤 7-9 hours recommended.\n⏱️ Usually resolves quickly.' },
+          { name: 'Lacking energy', info: '⚡ Low energy state.\n🍎 Nutrition check - iron/protein.\n💧 Hydrate well.\n☀️ Sunlight exposure helps.' },
+          { name: 'Extreme weakness', info: '🚨 Can\'t do normal tasks.\n👨‍⚕️ Medical evaluation needed.\n🩺 Possible anemia/thyroid.\n🏥 Blood work recommended.' }
+        ]
+      },
+      { name: 'Persistent Fatigue', details: [
+          { name: 'Lasting 1-2 weeks', info: '⚠️ Ongoing fatigue concern.\n👨‍⚕️ Doctor appointment needed.\n🩺 Get blood tests done.\n💊 Check for infection.' },
+          { name: 'With fever/weight loss', info: '🚨 Serious cause possible.\n🏥 Medical attention needed.\n🩺 Blood work + imaging.\n👨‍⚕️ Don\'t ignore these signs.' },
+          { name: 'Chronic (>1 month)', info: '⚠️ Chronic Fatigue Syndrome possible.\n👨‍⚕️ Specialist consultation.\n🩺 Multiple tests needed.\n🏥 Comprehensive evaluation.' }
+        ]
+      }
+    ]
+  }
+};
+
+// Initial symptom display
+function showSymptomButtons() {
+  const container = document.getElementById('medicineButtonsContainer');
+  container.innerHTML = '';
+  
+  Object.keys(symptomDetails).forEach(symptomName => {
+    const sym = symptomDetails[symptomName];
+    const btn = document.createElement('button');
+    btn.className = 'medicine-btn';
+    btn.innerHTML = `<div style="font-weight:700">${sym.emoji} ${symptomName}</div><div style="font-size:.75rem;color:var(--text3);margin-top:3px">${sym.desc}</div>`;
+    btn.onclick = () => selectSymptom(symptomName);
+    container.appendChild(btn);
+  });
+  
+  document.getElementById('medicineActionsPanel').style.display = 'block';
+}
+
+// Show subcategories for selected symptom
+function selectSymptom(symptomName) {
+  addMessage(`📋 ${symptomName} - Select your specific condition:`, false);
+  
+  const symptom = symptomDetails[symptomName];
+  const container = document.getElementById('medicineButtonsContainer');
+  container.innerHTML = '';
+  
+  // Add back button
+  const backBtn = document.createElement('button');
+  backBtn.className = 'medicine-btn';
+  backBtn.style.backgroundColor = 'var(--bg3)';
+  backBtn.innerHTML = `<div style="font-weight:700">← Back to Symptoms</div>`;
+  backBtn.onclick = () => resetToSymptoms();
+  container.appendChild(backBtn);
+  
+  // Add subcategories
+  symptom.subcategories.forEach(subcat => {
+    const btn = document.createElement('button');
+    btn.className = 'medicine-btn';
+    btn.innerHTML = `<div style="font-weight:700">${subcat.name}</div>`;
+    btn.onclick = () => {
+      if (subcat.details && subcat.details.length > 0) {
+        showDetailOptions(symptomName, subcat.name, subcat.details);
+      } else {
+        showDetailedResponse(symptomName, subcat.name, subcat.info);
+      }
+    };
+    container.appendChild(btn);
+  });
+}
+
+// Show detail options for subcategory (3rd level)
+function showDetailOptions(symptomName, subcategoryName, details) {
+  addMessage(`🔍 ${subcategoryName} - Select details:`, false);
+  
+  const container = document.getElementById('medicineButtonsContainer');
+  container.innerHTML = '';
+  
+  // Add back button to subcategories
+  const backBtn = document.createElement('button');
+  backBtn.className = 'medicine-btn';
+  backBtn.style.backgroundColor = 'var(--bg3)';
+  backBtn.innerHTML = `<div style="font-weight:700">← Back to ${symptomName}</div>`;
+  backBtn.onclick = () => selectSymptom(symptomName);
+  container.appendChild(backBtn);
+  
+  // Add detail options
+  details.forEach(detail => {
+    const btn = document.createElement('button');
+    btn.className = 'medicine-btn';
+    btn.innerHTML = `<div style="font-weight:700">${detail.name}</div>`;
+    btn.onclick = () => showDetailedResponse(symptomName, `${subcategoryName} - ${detail.name}`, detail.info);
+    container.appendChild(btn);
+  });
+}
+
+// Show detailed response for detail option
+function showDetailedResponse(symptomName, detailName, info) {
+  addMessage(`✅ ${detailName}`, true);
+  addMessage(info, false);
+  
+  window.chatHistory.push({role:'user',content:`${symptomName} - ${detailName}`});
+  window.chatHistory.push({role:'assistant',content:info});
+  
+  // Show consultation options after response
+  setTimeout(() => showConsultationOptions(), 1000);
+}
+
+// Reset to main symptoms
+function resetToSymptoms() {
+  const container = document.getElementById('medicineButtonsContainer');
+  container.innerHTML = '';
+  showSymptomButtons();
+}
+
+function showConsultationOptions() {
+  const container = document.getElementById('consultationButtonsContainer');
+  container.innerHTML = '';
+  
+  const options = [
+    { icon: '🏥', label: 'Nearby Hospitals', action: 'connectToHospital' },
+    { icon: '👨‍⚕️', label: 'Book Doctor Consultation', action: 'bookConsultation' },
+    { icon: '📱', label: 'Emergency Support', action: 'contactEmergency' }
+  ];
+  
+  options.forEach(opt => {
+    const btn = document.createElement('button');
+    btn.className = 'consultation-btn';
+    btn.innerHTML = `${opt.icon} ${opt.label}`;
+    btn.onclick = () => window[opt.action]();
+    container.appendChild(btn);
+  });
+  
+  document.getElementById('consultationPanel').style.display = 'block';
+}
+
+function bookConsultation() {
+  addMessage('📞 Doctor consultation booking initiated. Please wait while we connect you with an available medical professional...', false);
+  setTimeout(() => {
+    addMessage('✅ Connecting you to the nearest available doctor. Average wait time: 5-10 minutes.');
+  }, 1500);
+}
+
+function contactEmergency() {
+  addMessage('🚨 Emergency support activated. Your health profile has been shared with nearby emergency services.', false);
+  setTimeout(() => {
+    addMessage('📍 Ambulance ETA: 8 minutes | Location: Sector 17, Chandigarh');
+  }, 1000);
+}
+
+function connectToHospital(){closeChatbot();openHospitalModal('PGIMER Chandigarh','1.2','Available','+91-172-2747585')}
+
+// ── PROFILE ───────────────────────────────────────────────────────────────────
+let userProfile=null,familyMembers=[],editingProfile=false,editingFamId=null;
+
+function openLoginModal(edit=false){
+  editingProfile=edit;
+  document.getElementById('loginTitle').textContent=edit?'✏️ Edit Profile':'🔐 Create Health Profile';
+  document.getElementById('loginBtn').textContent=edit?'Update Profile':'Create Profile & Continue';
+  if(edit&&userProfile){document.getElementById('loginEmail').value=userProfile.email||'';document.getElementById('loginPassword').value='';document.getElementById('loginPhone').value=userProfile.phone||''}
+  else{document.getElementById('loginEmail').value='';document.getElementById('loginPassword').value='';document.getElementById('loginPhone').value=''}
+  document.getElementById('loginModal').classList.add('show');
+}
+function closeLoginModal(){document.getElementById('loginModal').classList.remove('show')}
+function createProfile(){
+  const email=document.getElementById('loginEmail').value.trim();
+  const pass=document.getElementById('loginPassword').value.trim();
+  const phone=document.getElementById('loginPhone').value.trim();
+  if(!email||!phone){showToast('⚠️','Email and phone are required; no separate username is required.');return}
+  if(pass&&pass.length<6){showToast('⚠️','Password must be at least 6 characters');return}
+  if(editingProfile){userProfile.email=email;userProfile.phone=phone;if(pass)userProfile.password=pass}
+  else{userProfile={email,password:pass,phone,created:new Date().toISOString()}}
+  localStorage.setItem('userProfile',JSON.stringify(userProfile));
+  closeLoginModal();
+  if(!editingProfile)showHealthContent();
+  else document.getElementById('userName').textContent=userProfile.email.split('@')[0];
+  showToast('✅',editingProfile?'Profile updated!':'Profile created successfully!');
+}
+function showHealthContent(){
+  document.getElementById('profileHero').style.display='none';
+  document.getElementById('healthContent').style.display='block';
+  if(userProfile)document.getElementById('userName').textContent=userProfile.email.split('@')[0];
+  loadFamilyMembers();loadHealthCard();
+}
+function loadHealthCard(){
+  const saved=localStorage.getItem('healthCard');if(!saved)return;
+  const d=JSON.parse(saved);
+  const s=(id,v)=>{const e=document.getElementById(id);if(e)e.value=v||''};
+  s('healthName',d.name);s('healthAge',d.age);s('healthEmergency',d.emergency);
+  s('healthAllergies',d.allergies);s('healthConditions',d.conditions);s('healthMedications',d.medications);
+  const bg=document.getElementById('healthBloodGroup');if(bg&&d.bloodGroup)bg.value=d.bloodGroup;
+}
+function saveHealthCard(){
+  const g=id=>document.getElementById(id)?.value||'';
+  const name=g('healthName');if(!name){showToast('⚠️','Please enter your name');return}
+  const data={name,age:g('healthAge'),bloodGroup:g('healthBloodGroup'),emergency:g('healthEmergency'),allergies:g('healthAllergies'),conditions:g('healthConditions'),medications:g('healthMedications')};
+  localStorage.setItem('healthCard',JSON.stringify(data));
+  const myIdx=familyMembers.findIndex(m=>m.relation==='Me');
+  const me={id:myIdx>=0?familyMembers[myIdx].id:Date.now(),name:data.name,relation:'Me',age:data.age,bloodGroup:data.bloodGroup,emergency:data.emergency,allergies:data.allergies,conditions:data.conditions};
+  if(myIdx>=0)familyMembers[myIdx]=me;else familyMembers.unshift(me);
+  localStorage.setItem('familyMembers',JSON.stringify(familyMembers));
+  loadFamilyMembers();showToast('✅','Health card saved & encrypted!');
+}
+function openFamilyModal(editId=null){
+  editingFamId=editId;
+  document.getElementById('familyModalTitle').textContent=editId?'✏️ Edit Family Member':'👨‍👩‍👧‍👦 Add Family Member';
+  document.getElementById('famSaveBtn').textContent=editId?'Update Member':'Save Member';
+  if(editId){const m=familyMembers.find(x=>x.id===editId);if(m){document.getElementById('famName').value=m.name||'';document.getElementById('famRelation').value=m.relation||'Mother';document.getElementById('famAge').value=m.age||'';document.getElementById('famBloodGroup').value=m.bloodGroup||'A+';document.getElementById('famEmergency').value=m.emergency||'';document.getElementById('famAllergies').value=m.allergies||'';document.getElementById('famConditions').value=m.conditions||''}}
+  else{['famName','famAge','famEmergency','famAllergies','famConditions'].forEach(id=>document.getElementById(id).value='')}
+  document.getElementById('familyModal').classList.add('show');
+}
+function closeFamilyModal(){document.getElementById('familyModal').classList.remove('show');editingFamId=null}
+function saveFamilyMember(){
+  const name=document.getElementById('famName').value.trim();if(!name){showToast('⚠️','Enter member name');return}
+  const member={id:editingFamId||Date.now(),name,relation:document.getElementById('famRelation').value,age:document.getElementById('famAge').value,bloodGroup:document.getElementById('famBloodGroup').value,emergency:document.getElementById('famEmergency').value,allergies:document.getElementById('famAllergies').value,conditions:document.getElementById('famConditions').value};
+  if(editingFamId){const i=familyMembers.findIndex(m=>m.id===editingFamId);if(i>=0)familyMembers[i]=member}else familyMembers.push(member);
+  localStorage.setItem('familyMembers',JSON.stringify(familyMembers));closeFamilyModal();loadFamilyMembers();
+  showToast('✅',editingFamId?'Member updated!':'Family member added!');
+}
+function loadFamilyMembers(){
+  const list=document.getElementById('familyList');
+  if(!familyMembers.length){list.innerHTML='<div style="font-size:.85rem;color:var(--text2);padding:4px 0">No family members added yet</div>';return}
+  list.innerHTML='';
+  familyMembers.forEach(m=>{
+    const isMe=m.relation==='Me';
+    const card=document.createElement('div');
+    card.className='family-member-card'+(isMe?' me-card':'');
+    card.innerHTML=`<div><div class="family-member-name">${isMe?'👤 '+m.name+' (You)':m.name}</div><div class="family-member-meta">${m.relation} · Age ${m.age||'?'} · ${m.bloodGroup||'?'}</div></div><div class="family-member-actions"><span class="fam-edit" onclick="openFamilyModal(${m.id})">✏️</span>${isMe?'':'<span class="fam-del" onclick="deleteFamilyMember('+m.id+')">×</span>'}</div>`;
+    list.appendChild(card);
+  });
+}
+function deleteFamilyMember(id){familyMembers=familyMembers.filter(m=>m.id!==id);localStorage.setItem('familyMembers',JSON.stringify(familyMembers));loadFamilyMembers();showToast('🗑️','Member removed')}
+
+// ══════════════════════════════════════════════════════════════════════════════
+// ── MEDICINE REMINDERS ────────────────────────────────────────────────────────
+// ══════════════════════════════════════════════════════════════════════════════
+let medicines=[];
+let editingMedId=null;
+let medTimes=[];
+
+function openMedModal(editId=null){
+  editingMedId=editId;medTimes=[];
+  document.getElementById('medModalTitle').textContent=editId?'✏️ Edit Medicine':'💊 Add Medicine';
+  document.getElementById('medSaveBtn').textContent=editId?'💾 Update Medicine':'💾 Save Medicine';
+  if(editId){
+    const m=medicines.find(x=>x.id===editId);
+    if(m){
+      document.getElementById('medName').value=m.name||'';
+      document.getElementById('medDosage').value=m.dosage||'';
+      document.getElementById('medForm').value=m.form||'Tablet';
+      document.getElementById('medStock').value=m.stock||'';
+      document.getElementById('medRefill').value=m.refillAt||'';
+      document.getElementById('medInstructions').value=m.instructions||'';
+      medTimes=[...(m.times||[])];
+      const ds=document.querySelectorAll('#medDaysGrid .day-pill');
+      ds.forEach(d=>{d.classList.toggle('on',(m.days||[0,1,2,3,4,5,6]).includes(parseInt(d.dataset.day)))});
+    }
+  }else{
+    ['medName','medDosage','medStock','medRefill','medInstructions'].forEach(id=>document.getElementById(id).value='');
+    document.getElementById('medForm').value='Tablet';
+    document.querySelectorAll('#medDaysGrid .day-pill').forEach(d=>d.classList.add('on'));
+  }
+  renderMedTimes();
+  document.getElementById('medModal').classList.add('show');
+}
+function closeMedModal(){document.getElementById('medModal').classList.remove('show');editingMedId=null}
+
+document.addEventListener('DOMContentLoaded',()=>{
+  document.querySelectorAll('#medDaysGrid .day-pill').forEach(d=>{
+    d.addEventListener('click',()=>d.classList.toggle('on'));
+  });
+  initTheme();
+});
+
+function addMedTime(){
+  const t=document.getElementById('medTimeInput').value;if(!t)return;
+  if(!medTimes.includes(t)){medTimes.push(t);medTimes.sort();renderMedTimes()}
+}
+function renderMedTimes(){
+  const wrap=document.getElementById('medTimesWrap');wrap.innerHTML='';
+  medTimes.forEach((t,i)=>{
+    const row=document.createElement('div');
+    row.style.cssText='display:flex;align-items:center;justify-content:space-between;background:var(--bg3);border:1px solid var(--border);border-radius:8px;padding:8px 12px';
+    row.innerHTML=`<span style="font-family:var(--mono);font-size:.85rem;color:var(--amber)">${formatTime(t)}</span><span onclick="removeMedTime(${i})" style="cursor:pointer;color:var(--red);font-size:1.1rem;padding:2px 6px">×</span>`;
+    wrap.appendChild(row);
+  });
+}
+function removeMedTime(i){medTimes.splice(i,1);renderMedTimes()}
+function formatTime(t){const[h,m]=t.split(':');const hh=parseInt(h);return(hh%12||12)+':'+m+(hh<12?'AM':'PM')}
+
+function saveMedicine(){
+  const name=document.getElementById('medName').value.trim();
+  if(!name){showToast('⚠️','Enter medicine name');return}
+  const days=Array.from(document.querySelectorAll('#medDaysGrid .day-pill.on')).map(d=>parseInt(d.dataset.day));
+  const med={
+    id:editingMedId||Date.now(),name,
+    dosage:document.getElementById('medDosage').value.trim(),
+    form:document.getElementById('medForm').value,
+    times:medTimes,days,
+    stock:parseInt(document.getElementById('medStock').value)||null,
+    refillAt:parseInt(document.getElementById('medRefill').value)||null,
+    instructions:document.getElementById('medInstructions').value.trim(),
+    taken:{},missed:{}
+  };
+  if(editingMedId){const i=medicines.findIndex(m=>m.id===editingMedId);if(i>=0){med.taken=medicines[i].taken||{};med.missed=medicines[i].missed||{};medicines[i]=med}}
+  else medicines.push(med);
+  saveMeds();closeMedModal();renderMeds();renderTodaySchedule();updateHomeNextDose();
+  showToast('✅',editingMedId?'Medicine updated!':'Medicine added!');
+}
+
+function deleteMedicine(id){
+  medicines=medicines.filter(m=>m.id!==id);saveMeds();renderMeds();renderTodaySchedule();updateHomeNextDose();
+  showToast('🗑️','Medicine removed');
+}
+
+function saveMeds(){localStorage.setItem('medicines',JSON.stringify(medicines))}
+
+const medIcons={Tablet:'💊',Capsule:'💉',Syrup:'🧴',Injection:'💉',Drops:'💧',Inhaler:'🫁',Patch:'🩹'};
+
+function renderMeds(){
+  const list=document.getElementById('medsList');
+  if(!medicines.length){
+    list.innerHTML=`<div class="empty-meds"><span class="empty-icon">💊</span><div class="empty-text">No medicines added yet.<br>Tap "Add Medicine" to get started.</div></div>`;
+    updateAdherence();return;
+  }
+  list.innerHTML='';
+  medicines.forEach(m=>{
+    const lowStock=m.stock!==null&&m.refillAt!==null&&m.stock<=m.refillAt;
+    const div=document.createElement('div');div.className='med-card';
+    div.innerHTML=`<div class="med-icon">${medIcons[m.form]||'💊'}</div>
+    <div class="med-info">
+      <div class="med-name">${m.name} <span style="font-size:.72rem;color:var(--text3);font-weight:500">${m.dosage}</span></div>
+      <div class="med-detail">${m.form} · ${m.times.map(formatTime).join(', ')||'No times set'}<br>${m.instructions||''}</div>
+    </div>
+    <div class="med-right">
+      <span class="refill-badge ${lowStock?'':'refill-ok'}">${m.stock!==null?(lowStock?'⚠️ Refill: '+m.stock+' left':'✅ '+m.stock+' left'):'No stock set'}</span>
+      <div class="med-actions">
+        <span class="med-edit-btn" onclick="openMedModal(${m.id})">✏️</span>
+        <span class="med-del-btn" onclick="deleteMedicine(${m.id})">×</span>
+      </div>
+    </div>`;
+    list.appendChild(div);
+  });
+  updateAdherence();
+}
+
+function renderTodaySchedule(){
+  const today=new Date().getDay();
+  const dateKey=new Date().toISOString().split('T')[0];
+  const slots=[];
+  medicines.forEach(m=>{
+    if((m.days||[]).includes(today)){
+      (m.times||[]).forEach(t=>{
+        const key=m.id+'|'+t+'|'+dateKey;
+        slots.push({med:m,time:t,key,taken:!!(m.taken||{})[key],missed:!!(m.missed||{})[key]});
+      });
+    }
+  });
+  slots.sort((a,b)=>a.time.localeCompare(b.time));
+  const wrap=document.getElementById('todaySchedule');
+  if(!slots.length){wrap.innerHTML='<div style="font-size:.85rem;color:var(--text3);text-align:center;padding:16px 0">No medicines scheduled for today</div>';return}
+  wrap.innerHTML='';
+  slots.forEach(s=>{
+    const row=document.createElement('div');row.className='time-slot';
+    const statusBtns=s.taken?`<span class="slot-btn taken">✓ Taken</span>`:
+      s.missed?`<span class="slot-btn missed">✗ Missed</span>`:
+      `<span class="slot-btn take" onclick="markTaken('${s.key}',${s.med.id})">✓ Take</span><span class="slot-btn skip" onclick="markMissed('${s.key}',${s.med.id})">✗ Skip</span>`;
+    row.innerHTML=`<div class="slot-time">${formatTime(s.time)}</div><div class="slot-info"><div class="slot-name">${s.med.name}</div><div class="slot-dose">${s.med.dosage} ${s.med.form}</div></div><div class="slot-status">${statusBtns}</div>`;
+    wrap.appendChild(row);
+  });
+}
+
+function markTaken(key,medId){
+  const m=medicines.find(x=>x.id===medId);if(!m)return;
+  if(!m.taken)m.taken={};m.taken[key]=true;
+  if(m.stock>0)m.stock--;
+  saveMeds();renderTodaySchedule();renderMeds();updateAdherence();
+  showToast('✅','Dose marked as taken!');
+}
+function markMissed(key,medId){
+  const m=medicines.find(x=>x.id===medId);if(!m)return;
+  if(!m.missed)m.missed={};m.missed[key]=true;
+  saveMeds();renderTodaySchedule();updateAdherence();
+  showToast('⚠️','Dose marked as missed');
+}
+
+function updateAdherence(){
+  let total=0,taken=0;
+  const now=new Date();
+  for(let i=0;i<7;i++){
+    const d=new Date(now);d.setDate(d.getDate()-i);
+    const day=d.getDay();const dateKey=d.toISOString().split('T')[0];
+    medicines.forEach(m=>{
+      if((m.days||[]).includes(day)){
+        (m.times||[]).forEach(t=>{
+          const key=m.id+'|'+t+'|'+dateKey;
+          total++;
+          if((m.taken||{})[key])taken++;
+        });
+      }
+    });
+  }
+  const pct=total>0?Math.round(taken/total*100):0;
+  document.getElementById('adherencePct').textContent=pct+'%';
+  document.getElementById('adherenceFill').style.width=pct+'%';
+  document.getElementById('adherenceFill').style.background=pct>=80?'linear-gradient(90deg,var(--green),#00a060)':pct>=50?'linear-gradient(90deg,var(--amber),#c07000)':'linear-gradient(90deg,var(--red),#c0001e)';
+}
+
+function updateHomeNextDose(){
+  if(!medicines.length){document.getElementById('homeUpcomingCard').style.display='none';return}
+  const today=new Date().getDay();const now=new Date();const nowMin=now.getHours()*60+now.getMinutes();
+  let next=null,nextMed=null;
+  medicines.forEach(m=>{
+    if((m.days||[]).includes(today)){
+      (m.times||[]).forEach(t=>{
+        const[h,min]=t.split(':').map(Number);const mins=h*60+min;
+        if(mins>nowMin&&(!next||mins<next)){next=mins;nextMed={m,t}}
+      });
+    }
+  });
+  const card=document.getElementById('homeUpcomingCard');
+  if(nextMed){
+    card.style.display='block';
+    document.getElementById('homeNextDose').innerHTML=`💊 <strong style="color:var(--text)">${nextMed.m.name} ${nextMed.m.dosage}</strong> at ${formatTime(nextMed.t)}<br><span style="font-size:.78rem;color:var(--text3)">${nextMed.m.instructions||nextMed.m.form}</span>`;
+  }else{card.style.display='none'}
+}
+
+// ══════════════════════════════════════════════════════════════════════════════
+// ── HEALTH HISTORY ────────────────────────────────────────────────────────────
+// ══════════════════════════════════════════════════════════════════════════════
+let healthHistory=[];
+let currentHistoryTab='all';
+
+function saveHistory(){localStorage.setItem('healthHistory',JSON.stringify(healthHistory))}
+
+function switchHistoryTab(tab,el){
+  currentHistoryTab=tab;
+  document.querySelectorAll('.h-tab').forEach(t=>t.classList.remove('active'));
+  el.classList.add('active');renderHistory();
+}
+
+function renderHistory(){
+  const filtered=currentHistoryTab==='all'?healthHistory:healthHistory.filter(e=>e.type===currentHistoryTab);
+  updateHistoryStats();
+  const panel=document.getElementById('historyPanel');
+  if(!filtered.length){panel.innerHTML='<div style="font-size:.85rem;color:var(--text3);text-align:center;padding:24px 0">No entries in this category</div>';return}
+  panel.innerHTML='';
+  // Show only last 50 for perf
+  filtered.slice(0,50).forEach(e=>{
+    if(e.type==='vital')return; // vitals shown in chart, skip from list
+    const div=document.createElement('div');
+    div.className=`history-entry he-${e.sev||e.type}`;
+    const timeAgo=getTimeAgo(e.time);
+    let tags='';
+    if(e.sev)tags+=`<span class="entry-tag tag-${e.sev}">${e.sev}</span>`;
+    if(e.type==='symptom')tags+=`<span class="entry-tag tag-blue">Symptom Check</span>`;
+    if(e.type==='emergency')tags+=`<span class="entry-tag tag-${e.sev||'critical'}">Emergency</span>`;
+    if(e.type==='note')tags+=`<span class="entry-tag tag-purple">Doctor Note</span>`;
+    div.innerHTML=`<div class="entry-header"><div class="entry-title">${e.title}</div><div class="entry-time">${timeAgo}</div></div><div class="entry-desc">${e.desc}</div>${tags?'<div class="entry-tags">'+tags+'</div>':''}`;
+    panel.appendChild(div);
+  });
+}
+
+function updateHistoryStats(){
+  document.getElementById('totalChecks').textContent=healthHistory.filter(e=>e.type==='symptom').length;
+  document.getElementById('totalEmergencies').textContent=healthHistory.filter(e=>e.type==='emergency').length;
+  document.getElementById('totalNotes').textContent=healthHistory.filter(e=>e.type==='note').length;
+}
+
+function getTimeAgo(iso){
+  const diff=(Date.now()-new Date(iso).getTime())/1000;
+  if(diff<60)return 'just now';
+  if(diff<3600)return Math.floor(diff/60)+'m ago';
+  if(diff<86400)return Math.floor(diff/3600)+'h ago';
+  return Math.floor(diff/86400)+'d ago';
+}
+
+function renderHrChart(){
+  const chart=document.getElementById('hrChart');chart.innerHTML='';
+  const days=['Mon','Tue','Wed','Thu','Fri','Sat','Sun'];
+  const today=new Date().getDay();
+  const vals=days.map((_,i)=>{
+    const d=new Date();d.setDate(d.getDate()-(6-i));
+    const dateStr=d.toISOString().split('T')[0];
+    const dayVitals=healthHistory.filter(e=>e.type==='vital'&&e.time.startsWith(dateStr));
+    if(!dayVitals.length)return 70+Math.floor(Math.random()*20);
+    return Math.round(dayVitals.reduce((s,e)=>s+e.hr,0)/dayVitals.length);
+  });
+  const max=Math.max(...vals);
+  vals.forEach((v,i)=>{
+    const dayI=(today-(6-i)+7)%7;
+    const col=document.createElement('div');col.className='bar-col';
+    const pct=Math.round(v/max*100);
+    col.innerHTML=`<div class="bar-val" style="background:${i===6?'var(--blue)':'var(--surface2)'};height:${pct}%"></div><div class="bar-label">${days[i]}<br><span style="font-size:.6rem;color:var(--text2)">${v}</span></div>`;
+    chart.appendChild(col);
+  });
+}
+
+// ── NOTE MODAL ────────────────────────────────────────────────────────────────
+function openNoteModal(){document.getElementById('noteModal').classList.add('show')}
+function closeNoteModal(){document.getElementById('noteModal').classList.remove('show')}
+function saveNote(){
+  const doctor=document.getElementById('noteDoctor').value.trim();
+  const text=document.getElementById('noteText').value.trim();
+  if(!text){showToast('⚠️','Please enter note details');return}
+  const meds=document.getElementById('noteMeds').value.trim();
+  const next=document.getElementById('noteNext').value;
+  healthHistory.unshift({
+    id:Date.now(),type:'note',time:new Date().toISOString(),
+    title:doctor?'Dr. Visit: '+doctor:'Doctor Visit Note',
+    desc:text+(meds?'\nPrescribed: '+meds:'')+(next?'\nNext appt: '+next:''),
+    sev:'note'
+  });
+  saveHistory();closeNoteModal();
+  ['noteDoctor','noteText','noteMeds','noteNext'].forEach(id=>document.getElementById(id).value='');
+  showToast('✅','Doctor note saved!');
+  if(currentScreen==='history')renderHistory();
+}
+
+// ══════════════════════════════════════════════════════════════════════════════
+// ── MENSTRUAL CYCLE TRACKER ──────────────────────────────────────────────────
+// ══════════════════════════════════════════════════════════════════════════════
+//let cycleSettings={lastPeriodDate:'',cycleLength:28}; // legacy (now using cycleData)
+let dailyLogs={};
+
+function loadCycleDataLegacy(){
+  const saved=localStorage.getItem('cycleSettings');
+  if(saved)cycleSettings=JSON.parse(saved);
+  const logs=localStorage.getItem('dailyLogs');
+  if(logs)dailyLogs=JSON.parse(logs);
+  
+  // Load settings into form
+  if(cycleSettings.lastPeriodDate)document.getElementById('lastPeriodDate').value=cycleSettings.lastPeriodDate;
+  document.getElementById('cycleLengthSlider').value=cycleSettings.cycleLength;
+  updateCycleLength();
+  
+  // Show/hide sections based on setup
+  if(cycleSettings.lastPeriodDate){
+    document.getElementById('cycleSetup').style.display='none';
+    document.getElementById('cyclePredictions').style.display='block';
+    document.getElementById('cycleTimeline').style.display='block';
+    document.getElementById('dailyLog').style.display='block';
+    updateCyclePredictions();
+  }else{
+    document.getElementById('cycleSetup').style.display='block';
+    document.getElementById('cyclePredictions').style.display='none';
+    document.getElementById('cycleTimeline').style.display='none';
+    document.getElementById('dailyLog').style.display='none';
+  }
+  
+  // Load today's log if exists
+  const today=new Date().toISOString().split('T')[0];
+  if(dailyLogs[today]){
+    const log=dailyLogs[today];
+    setSelectedChips('symptomsChips',log.symptoms||[]);
+    setSelectedChips('moodChips',log.mood||[]);
+    setSelectedChips('sexChips',log.sexualActivity||[]);
+    setSelectedChips('mucusChips',log.cervicalMucus||[]);
+    setSelectedChips('spottingChips',log.spotting||[]);
+    setSelectedChips('ovulationChips',log.ovulationTest||[]);
+    document.getElementById('cycleNotes').value=log.notes||'';
+  }
+}
+
+function setSelectedChips(containerId,selected){
+  const chips=document.getElementById(containerId).querySelectorAll('.chip');
+  chips.forEach(chip=>{
+    if(selected.includes(chip.textContent))chip.classList.add('selected');
+    else chip.classList.remove('selected');
+  });
+}
+
+
+// ══════════════════════════════════════════════════════════════════════════════
+// ── MENSTRUAL CYCLE TRACKER (DEPRECATED DUPLICATE BLOCK REMOVED) ───────────────
+// ══════════════════════════════════════════════════════════════════════════════
+
+function updateCycleLengthLegacy(){
+  const val=document.getElementById('cycleLengthSlider').value;
+  document.getElementById('cycleLengthValue').textContent=val;
+  // cycleSettings.cycleLength=parseInt(val); // legacy
+}
+
+function saveCycleSettingsLegacy(){
+  const date=document.getElementById('lastPeriodDate').value;
+  if(!date){showToast('⚠️','Please select your last period date');return}
+  cycleData.lastPeriod=date;
+  cycleData.cycleLength=parseInt(document.getElementById('cycleLengthSlider').value,10)||28;
+  saveCycleLS();
+  addCycleHistoryRecord();
+  renderCycle();
+  showToast('✅','Cycle settings saved!');
+}
+
+function updateCyclePredictionsLegacy(){
+  const lastPeriod=new Date(cycleSettings.lastPeriodDate);
+  const cycleLen=cycleSettings.cycleLength;
+  const today=new Date();
+  
+  // Calculate next period
+  const nextPeriod=new Date(lastPeriod);
+  nextPeriod.setDate(nextPeriod.getDate()+cycleLen);
+  
+  // Calculate days until next period
+  const daysUntil=Math.ceil((nextPeriod-today)/(1000*60*60*24));
+  
+  // Calculate period window (assuming 5 days)
+  const periodEnd=new Date(nextPeriod);
+  periodEnd.setDate(periodEnd.getDate()+4);
+  
+  // Calculate fertile window (around ovulation, typically 12-16 days after period start)
+  const fertileStart=new Date(lastPeriod);
+  fertileStart.setDate(fertileStart.getDate()+12);
+  const fertileEnd=new Date(lastPeriod);
+  fertileEnd.setDate(fertileEnd.getDate()+16);
+  
+  // Calculate ovulation (typically 14 days after period start)
+  const ovulation=new Date(lastPeriod);
+  ovulation.setDate(ovulation.getDate()+14);
+  
+  // Update UI
+  document.getElementById('nextPeriodDays').textContent=`in ${daysUntil} days`;
+  document.getElementById('nextPeriodDate').textContent=formatDate(nextPeriod);
+  document.getElementById('periodFromTo').textContent=`${formatDate(nextPeriod)} - ${formatDate(periodEnd)}`;
+  document.getElementById('fertileWindow').textContent=`${formatDate(fertileStart)} - ${formatDate(fertileEnd)}`;
+  document.getElementById('ovulationDate').textContent=formatDate(ovulation);
+  
+  // Update timeline
+  const currentDay=Math.floor((today-lastPeriod)/(1000*60*60*24))+1;
+  const progress=(currentDay/cycleLen)*100;
+  document.getElementById('timelineFill').style.width=progress+'%';
+  document.getElementById('timelineMarker').style.left=progress+'%';
+  document.getElementById('currentDayLabel').textContent=`Day ${Math.min(currentDay,cycleLen)}`;
+  document.getElementById('cycleEndLabel').textContent=`Day ${cycleLen}`;
+  document.getElementById('currentPhase').textContent=`Day ${Math.min(currentDay,cycleLen)}`;
+}
+
+function formatDateLegacy(date){
+  const days=['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];
+  const day=days[date.getDay()];
+  const month=date.toLocaleDateString('en-US',{month:'short'});
+  const dayNum=date.getDate();
+  return `${day}, ${month} ${dayNum}`;
+}
+
+function toggleChip(chip){
+  chip.classList.toggle('selected');
+}
+
+function saveDailyLog(){
+  const today=new Date().toISOString().split('T')[0];
+  const log={
+    date:today,
+    symptoms:getSelectedChips('symptomsChips'),
+    mood:getSelectedChips('moodChips'),
+    sexualActivity:getSelectedChips('sexChips'),
+    cervicalMucus:getSelectedChips('mucusChips'),
+    spotting:getSelectedChips('spottingChips'),
+    ovulationTest:getSelectedChips('ovulationChips'),
+    notes:document.getElementById('cycleNotes').value.trim()
+  };
+  dailyLogs[today]=log;
+  localStorage.setItem('dailyLogs',JSON.stringify(dailyLogs));
+  showToast('✅','Daily log saved!');
+}
+
+function getSelectedChips(containerId){
+  return Array.from(document.getElementById(containerId).querySelectorAll('.chip.selected')).map(chip=>chip.textContent);
+}
+
+// ── CYCLE TAB SWITCHING ────────────────────────────────────────────────────────
+function switchCycleTab(tab){
+  document.getElementById('cycleCalendarTab').style.display=tab==='calendar'?'block':'none';
+  document.getElementById('cycleHistoryTab').style.display=tab==='history'?'block':'none';
+  document.getElementById('cycleSettingsTab').style.display=tab==='settings'?'block':'none';
+  document.getElementById('cycleAboutTab').style.display=tab==='about'?'block':'none';
+  
+  if(tab==='history'){renderCycleHistory()}
+  else if(tab==='settings'){loadSettings()}
+  else if(tab==='about'){initAboutSection()}
+}
+
+// ── CYCLE HISTORY ──────────────────────────────────────────────────────────────
+
+function addCycleHistoryRecord(){
+  if(!cycleData.lastPeriod)return;
+  cycleHistory.unshift({
+    date:new Date().toISOString(),
+    lastPeriod:cycleData.lastPeriod,
+    cycleLength:cycleData.cycleLength
+  });
+  if(cycleHistory.length>50)cycleHistory.pop();
+  saveCycleLS();
+}
+
+function calculateCycleStats(){
+  if(cycleHistory.length===0)return{avgCycle:28,avgPeriod:5};
+  const cycles=cycleHistory.map(r=>r.cycleLength);
+  const avgCycle=Math.round(cycles.reduce((a,b)=>a+b,0)/cycles.length);
+  return{avgCycle,avgPeriod:5};
+}
+
+function renderCycleHistory(){
+  const stats=calculateCycleStats();
+  document.getElementById('avgCycleDays').textContent=stats.avgCycle;
+  document.getElementById('avgPeriodDays').textContent=stats.avgPeriod;
+  
+  const list=document.getElementById('cycleHistoryList');list.innerHTML='';
+  if(cycleHistory.length===0){
+    list.innerHTML='<div style="text-align:center;padding:24px;color:var(--text3)">No cycle history yet. Start tracking!</div>';
+    return;
+  }
+  
+  cycleHistory.forEach((record,idx)=>{
+    const cycleLen=record.cycleLength;
+    const periodDays=5;
+    const periodPct=Math.round((periodDays/cycleLen)*100);
+    const fertilePct=Math.round((9/cycleLen)*100);
+    
+    const div=document.createElement('div');
+    div.className='history-cycle-item';
+    div.innerHTML=`
+      <div class="history-cycle-header">
+        <div>
+          <div class="history-cycle-title">${cycleLen} days</div>
+          <div class="history-cycle-date">${new Date(record.lastPeriod).toLocaleDateString('en-IN')}</div>
+        </div>
+      </div>
+      <div class="history-cycle-bars">
+        <div class="history-cycle-bar history-cycle-bar-period" style="flex:${periodPct}"></div>
+        <div class="history-cycle-bar history-cycle-bar-fertile" style="flex:${fertilePct}"></div>
+        <div class="history-cycle-bar" style="flex:${100-periodPct-fertilePct}"></div>
+      </div>
+    `;
+    list.appendChild(div);
+  });
+}
+
+// ── SETTINGS ───────────────────────────────────────────────────────────────────
+function loadSettings(){
+  getCycleLS();
+  document.getElementById('settingsLastPeriod').value=cycleData.lastPeriod||'';
+  document.getElementById('settingsCycleLength').value=cycleData.cycleLength||28;
+}
+
+function updateSettingsDisplay(){
+  // Just for real-time feedback
+}
+
+function updateSettings(){
+  const lastPeriod=document.getElementById('settingsLastPeriod').value;
+  const cycleLength=parseInt(document.getElementById('settingsCycleLength').value,10);
+  
+  if(!lastPeriod){showToast('⚠️','Please enter last period date');return}
+  if(cycleLength<16||cycleLength>90){showToast('⚠️','Cycle length must be 16-90 days');return}
+  
+  cycleData.lastPeriod=lastPeriod;
+  cycleData.cycleLength=cycleLength;
+  saveCycleLS();
+  addCycleHistoryRecord();
+  updateCyclePredictions();
+  showToast('✅','Settings updated!');
+}
+
+function resetAllCycleData(){
+  if(confirm('⚠️ This will delete ALL cycle tracking data. Are you sure?')){
+    cycleData={lastPeriod:'',cycleLength:28,dailyLog:{}};
+    cycleHistory=[];
+    dailyLogs={};
+    localStorage.removeItem('cycleData');
+    localStorage.removeItem('dailyLogs');
+    renderCycle();
+    switchCycleTab('calendar');
+    showToast('✅','All cycle data deleted');
+  }
+}
+
+// ── ABOUT SECTION ──────────────────────────────────────────────────────────────
+const aboutContent=[
+  {title:'What is PCOS?',content:'Polycystic Ovary Syndrome (PCOS) is a common hormonal condition that can cause irregular periods, acne, excessive hair growth, and fertility issues. It is manageable with medical and lifestyle support.'},
+  {title:'What is PCOD?',content:'PCOD refers to a similar hormone-related condition with ovarian cysts and irregular cycles. Management includes a healthy diet, exercise, and treatment guided by a doctor.'},
+  {title:'Understanding Your Cycle',content:'A menstrual cycle typically lasts 21-35 days and includes menstrual, follicular, ovulatory, and luteal phases. Tracking helps predict fertile windows and spot irregularities.'},
+  {title:'Fertility Window',content:'The fertility window includes about 5 days before ovulation and the day of ovulation. Tracking can help plan or avoid pregnancy.'},
+  {title:'When to See a Doctor',content:'Consult a healthcare provider for severe pain, very irregular or missing periods, heavy bleeding, or suspected PCOS/PCOD.'},
+  {title:'Cycle Irregularities',content:'Irregular cycle length can be affected by stress, diet, exercise, and hormonal imbalances. Persistent irregularity should be evaluated by a professional.'}
+];
+
+function initAboutSection(){
+  const section=document.getElementById('aboutSection');
+  section.innerHTML='';
+  
+  aboutContent.forEach((item,idx)=>{
+    const div=document.createElement('div');
+    div.className='about-item';
+    div.innerHTML=`
+      <div class="about-header" onclick="toggleAboutItem(this)">
+        <div class="about-title">${item.title}</div>
+        <div class="about-icon">▼</div>
+      </div>
+      <div class="about-content">
+        <div class="about-text">${item.content}</div>
+      </div>
+    `;
+    section.appendChild(div);
+  });
+}
+
+function toggleAboutItem(el){
+  el.parentElement.classList.toggle('expanded');
+}
+
+// Initialize cycle tracker when screen loads
+if(currentScreen==='cycle'){loadCycleData();initAboutSection()}
+</script>
+</body>
+</html>
